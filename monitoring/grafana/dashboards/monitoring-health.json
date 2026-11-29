@@ -1,0 +1,1505 @@
+{
+  "uid": "ticketpilot-monitoring-health",
+  "title": "TicketPilot Monitoring Health",
+  "schemaVersion": 41,
+  "version": 1,
+  "tags": [
+    "ticketpilot",
+    "observability"
+  ],
+  "timezone": "Asia/Manila",
+  "refresh": "30s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "description": "Local Prometheus/Grafana internals, monitoring pipeline health, query performance, storage and runtime saturation. Data is collected every 15 seconds. Alert evaluation is local.",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Local monitoring scrape health",
+      "type": "stat",
+      "description": "Scrape status for each running local monitoring service.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=~\"prometheus|grafana\"}",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Prometheus configuration loaded",
+      "type": "stat",
+      "description": "1 means the most recent configuration reload succeeded.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "prometheus_config_last_reload_successful{job=\"prometheus\"}",
+          "legendFormat": "configuration",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Prometheus active series",
+      "type": "stat",
+      "description": "Series in the current TSDB head block. Historical inactive series can remain until compaction.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "prometheus_tsdb_head_series{job=\"prometheus\"}",
+          "legendFormat": "head series",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Firing alert instances",
+      "type": "stat",
+      "description": "Prometheus alert instances currently firing. These rules are evaluated locally.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "count(ALERTS{alertstate=\"firing\"}) or (0 * max(up{job=\"prometheus\"} == 1))",
+          "legendFormat": "firing",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Scrape duration by job",
+      "type": "timeseries",
+      "description": "Time spent collecting each configured endpoint.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "scrape_duration_seconds{job=~\"ticketpilot|prometheus|grafana\"}",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Samples retained per scrape",
+      "type": "timeseries",
+      "description": "Number of samples stored after each job's metric allowlist.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "scrape_samples_post_metric_relabeling{job=~\"ticketpilot|prometheus|grafana\"}",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Latest scrape sample age by job",
+      "type": "timeseries",
+      "description": "Age of each job's most recent stored up sample.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "time() - timestamp(up{job=~\"ticketpilot|prometheus|grafana\"})",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "New series per scrape",
+      "type": "timeseries",
+      "description": "Series added by each scrape. Sustained growth can indicate label-cardinality churn.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "scrape_series_added{job=~\"ticketpilot|prometheus|grafana\"}",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Prometheus sample ingestion",
+      "type": "timeseries",
+      "description": "Rate of samples appended to the TSDB head.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(prometheus_tsdb_head_samples_appended_total{job=\"prometheus\"}[5m])",
+          "legendFormat": "samples/s",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Prometheus head chunks",
+      "type": "timeseries",
+      "description": "In-memory TSDB chunk count.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "prometheus_tsdb_head_chunks{job=\"prometheus\"}",
+          "legendFormat": "head chunks",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Prometheus storage components",
+      "type": "timeseries",
+      "description": "On-disk blocks, WAL and head chunks. Retention limits primarily apply to historical blocks.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "prometheus_tsdb_storage_blocks_bytes{job=\"prometheus\"}",
+          "legendFormat": "blocks",
+          "refId": "A"
+        },
+        {
+          "expr": "prometheus_tsdb_wal_storage_size_bytes{job=\"prometheus\"}",
+          "legendFormat": "WAL",
+          "refId": "B"
+        },
+        {
+          "expr": "prometheus_tsdb_head_chunks_storage_size_bytes{job=\"prometheus\"}",
+          "legendFormat": "head chunks",
+          "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Prometheus query concurrency",
+      "type": "timeseries",
+      "description": "Current query concurrency and configured concurrency limit.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "prometheus_engine_queries{job=\"prometheus\"}",
+          "legendFormat": "current",
+          "refId": "A"
+        },
+        {
+          "expr": "prometheus_engine_queries_concurrent_max{job=\"prometheus\"}",
+          "legendFormat": "limit",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Prometheus mean query-stage duration",
+      "type": "timeseries",
+      "description": "Summary sum/count yields a mean for each query stage. No histogram quantile is applied to this summary.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (slice) (rate(prometheus_engine_query_duration_seconds_sum{job=\"prometheus\"}[5m])) / (sum by (slice) (rate(prometheus_engine_query_duration_seconds_count{job=\"prometheus\"}[5m])) > 0)",
+          "legendFormat": "{{slice}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Prometheus HTTP requests",
+      "type": "timeseries",
+      "description": "Requests to Prometheus HTTP handlers grouped by status.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (code) (rate(prometheus_http_requests_total{job=\"prometheus\"}[5m]))",
+          "legendFormat": "{{code}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Prometheus HTTP p95 latency",
+      "type": "timeseries",
+      "description": "Histogram p95 for requests to the local Prometheus server.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(prometheus_http_request_duration_seconds_bucket{job=\"prometheus\"}[5m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Prometheus rule evaluation problems",
+      "type": "timeseries",
+      "description": "Failed evaluations and missed group iterations per second.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(prometheus_rule_evaluation_failures_total{job=\"prometheus\"}[5m]))",
+          "legendFormat": "failures",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(prometheus_rule_group_iterations_missed_total{job=\"prometheus\"}[5m]))",
+          "legendFormat": "missed iterations",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Prometheus storage errors",
+      "type": "timeseries",
+      "description": "New WAL corruption and failed compaction events.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(prometheus_tsdb_wal_corruptions_total{job=\"prometheus\"}[5m]))",
+          "legendFormat": "WAL corruptions",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(prometheus_tsdb_compactions_failed_total{job=\"prometheus\"}[5m]))",
+          "legendFormat": "compaction failures",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Last successful config reload age",
+      "type": "timeseries",
+      "description": "Elapsed time since Prometheus last successfully loaded its configuration.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 52,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "time() - prometheus_config_last_reload_success_timestamp_seconds{job=\"prometheus\"}",
+          "legendFormat": "reload age",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "Grafana HTTP request rate",
+      "type": "timeseries",
+      "description": "Grafana HTTP request counts grouped by status.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (status_code) (rate(grafana_http_request_duration_seconds_count{job=\"grafana\"}[5m]))",
+          "legendFormat": "{{status_code}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Grafana HTTP server-error ratio",
+      "type": "timeseries",
+      "description": "5xx responses divided by observed Grafana HTTP requests. Idle periods have no ratio.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "100 * ((sum(rate(grafana_http_request_duration_seconds_count{job=\"grafana\",status_code=~\"5..\"}[5m])) or (0 * sum(rate(grafana_http_request_duration_seconds_count{job=\"grafana\"}[5m])))) / (sum(rate(grafana_http_request_duration_seconds_count{job=\"grafana\"}[5m])) > 0))",
+          "legendFormat": "5xx",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "Grafana HTTP p95 latency",
+      "type": "timeseries",
+      "description": "Histogram p95 for requests handled by Grafana.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 68,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{job=\"grafana\"}[5m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "Grafana datasource request rate",
+      "type": "timeseries",
+      "description": "Outgoing datasource request rate grouped by datasource type.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 68,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (datasource_type) (rate(grafana_datasource_request_total{job=\"grafana\"}[5m]))",
+          "legendFormat": "{{datasource_type}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "Grafana datasource server-error ratio",
+      "type": "timeseries",
+      "description": "Datasource 5xx responses divided by datasource requests. Requires observed requests.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "100 * ((sum(rate(grafana_datasource_request_total{job=\"grafana\",code=~\"5..\"}[5m])) or (0 * sum(rate(grafana_datasource_request_total{job=\"grafana\"}[5m])))) / (sum(rate(grafana_datasource_request_total{job=\"grafana\"}[5m])) > 0))",
+          "legendFormat": "5xx",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "title": "Grafana datasource p95 latency",
+      "type": "timeseries",
+      "description": "Histogram p95 for outgoing datasource calls.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 76,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(grafana_datasource_request_duration_seconds_bucket{job=\"grafana\"}[5m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "title": "Grafana requests in flight",
+      "type": "timeseries",
+      "description": "Point-in-time active HTTP and datasource requests.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 84,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "grafana_http_request_in_flight{job=\"grafana\"}",
+          "legendFormat": "HTTP",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(grafana_datasource_request_in_flight{job=\"grafana\"})",
+          "legendFormat": "datasource",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "title": "Grafana database connections",
+      "type": "timeseries",
+      "description": "Connections to Grafana's own local database.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 84,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "grafana_database_conn_open{job=\"grafana\"}",
+          "legendFormat": "open",
+          "refId": "A"
+        },
+        {
+          "expr": "grafana_database_conn_in_use{job=\"grafana\"}",
+          "legendFormat": "in use",
+          "refId": "B"
+        },
+        {
+          "expr": "grafana_database_conn_idle{job=\"grafana\"}",
+          "legendFormat": "idle",
+          "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "title": "Grafana database connection waits",
+      "type": "timeseries",
+      "description": "Rate of waits for an available Grafana database connection.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 92,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(grafana_database_conn_wait_count_total{job=\"grafana\"}[5m])",
+          "legendFormat": "waits/s",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "title": "Grafana database wait time",
+      "type": "timeseries",
+      "description": "Time spent waiting for Grafana database connections per second.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 92,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(grafana_database_conn_wait_duration_seconds{job=\"grafana\"}[5m])",
+          "legendFormat": "wait seconds/s",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:s/s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "title": "Go heap memory",
+      "type": "timeseries",
+      "description": "Live Go heap allocations in each local monitoring process.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 100,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "go_memstats_heap_alloc_bytes{job=~\"prometheus|grafana\"}",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "title": "Go goroutines",
+      "type": "timeseries",
+      "description": "Concurrent Go goroutines in each local monitoring process.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 100,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "go_goroutines{job=~\"prometheus|grafana\"}",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "title": "Mean garbage-collection duration",
+      "type": "timeseries",
+      "description": "Mean GC duration from the Go summary sum/count. No duration is calculated when no GC cycle was observed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 108,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "rate(go_gc_duration_seconds_sum{job=~\"prometheus|grafana\"}[5m]) / (rate(go_gc_duration_seconds_count{job=~\"prometheus|grafana\"}[5m]) > 0)",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "title": "File-descriptor utilization",
+      "type": "timeseries",
+      "description": "Open file descriptors relative to the process-reported maximum.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 108,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "100 * process_open_fds{job=~\"prometheus|grafana\"} / (process_max_fds{job=~\"prometheus|grafana\"} > 0)",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "title": "Service health",
+      "type": "link",
+      "url": "/d/ticketpilot-service-health",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "CPU and memory",
+      "type": "link",
+      "url": "/d/ticketpilot-resources",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    }
+  ]
+}

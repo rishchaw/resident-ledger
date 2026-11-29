@@ -1,12 +1,78 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const words={eyebrow:["YOUR HOME, TAKEN CARE OF","PARA SA MAAYOS NA TAHANAN"],headline:["A concern? Let\u2019s get it sorted.","May concern? Ipaalam sa amin."],intro:["Report a problem, keep your reference, and follow updates in one place.","I-report ang problema, itabi ang reference, at tingnan ang updates sa iisang lugar."],noticeLabel:["FROM BUILDING MANAGEMENT","MULA SA MANAGEMENT"],newConcern:["Report a concern","Mag-report ng concern"],formIntro:["Your concern is shared with building management.","Matatanggap ng building management ang inyong concern."],unit:["Your unit","Inyong unit"],category:["Concern type","Uri ng concern"],title:["Short title","Maikling pamagat"],description:["What happened?","Ano ang nangyari?"],helpfulDetails:["Helpful details","Makatutulong na detalye"],urgent:["Needs urgent attention","Kailangan ng agarang atensyon"],emergency:["For immediate danger, use your established emergency contact. This portal is not an emergency response service.","Kung may agarang panganib, gamitin ang inyong emergency contact. Hindi ito emergency response service."],submit:["Submit concern","Isumite ang concern"],privacy:["Do not include passwords, card details, or private documents. Unit selection does not verify tenant identity.","Huwag maglagay ng password, card details, o pribadong dokumento. Hindi verification ng pagkakakilanlan ang pagpili ng unit."],howTitle:["What happens next?","Ano ang susunod?"],how1:["Save your private tracking link.","Itabi ang pribadong tracking link."],how1Body:["Anyone with that link can read and reply to this concern. Keep it private.","Sinumang may link ay makakabasa at makakasagot sa concern. Panatilihin itong pribado."],how2:["Management reviews your report.","Susuriin ng management ang report."],how2Body:["A saved report does not mean it has been read. Updates appear on your tracking page.","Hindi ibig sabihin na nabasa na ang na-save na report. Lalabas ang updates sa tracking page."],how3:["Follow the progress.","Subaybayan ang progreso."],how3Body:["Reply with details or reopen a resolved concern if the problem persists.","Mag-reply ng detalye o buksan muli ang resolved concern kung may problema pa."],haveLink:["Already have a concern?","May na-report na?"],haveLinkBody:["Open the private tracking link you saved when you submitted it.","Buksan ang pribadong tracking link na itinabi noong nag-submit."],pasteLink:["Paste your tracking link","I-paste ang tracking link"],openTracking:["Open tracking","Buksan ang tracking"],yourConcern:["Your concern","Inyong concern"],saveLink:["Save this private tracking link","Itabi ang pribadong tracking link"],copy:["Copy link","Kopyahin ang link"],refresh:["Refresh updates","I-refresh ang updates"],reply:["Add a reply","Magdagdag ng reply"],reopen:["The issue persists; reopen this concern.","May problema pa; buksan muli ang concern."],sendReply:["Send reply","Ipadala ang reply"]};
-Object.assign(words,{changePassword:["Change password","Palitan ang password"],signOut:["Sign out","Mag-sign out"],currentPassword:["Current password","Kasalukuyang password"],newPassword:["New password","Bagong password"],repeatPassword:["Repeat new password","Ulitin ang bagong password"],passwordHelp:["Use at least 15 characters. Choose a password you do not use elsewhere.","Gumamit ng hindi bababa sa 15 character. Pumili ng password na hindi ginagamit sa ibang account."],savePassword:["Save password","I-save ang password"],cancel:["Cancel","Kanselahin"],privacy:["Do not include passwords, card details, or private documents. Your unit is linked to your tenant account.","Huwag maglagay ng password, card details, o pribadong dokumento. Naka-link ang inyong unit sa tenant account."],how1Body:["Sign in to your tenant account to open this link. Keep the link private.","Mag-sign in sa inyong tenant account para buksan ang link. Panatilihin itong pribado."]});
+const words = {
+    tenantCare: ["Tenant care", "Para sa mga tenant"],
+    eyebrow: ["YOUR HOME, TAKEN CARE OF", "PARA SA INYONG TAHANAN"],
+    headline: ["A concern? Let’s get it sorted.", "May concern? Ipaalam sa amin."],
+    intro: ["Report a problem, keep your reference, and follow updates in one place.", "Mag-report ng concern, i-save ang reference, at tingnan ang mga update dito."],
+    noticeLabel: ["FROM BUILDING MANAGEMENT", "ABISO MULA SA MANAGEMENT"],
+    newConcern: ["Report a concern", "Mag-report ng concern"],
+    formIntro: ["Your concern is shared with building management.", "Makikita ng building management ang report ninyo."],
+    unit: ["Your unit", "Unit ninyo"],
+    category: ["Concern type", "Uri ng concern"],
+    title: ["Short title", "Maikling pamagat"],
+    titleHint: ["No water in the unit", "Halimbawa: Walang tubig sa unit"],
+    description: ["What happened?", "Ano ang nangyari?"],
+    descriptionHint: ["When did it start? Where is the problem?", "Kailan nagsimula? Saan ang problema?"],
+    helpfulDetails: ["Helpful details", "Mga detalyeng makakatulong"],
+    urgent: ["Needs urgent attention", "Kailangang asikasuhin agad"],
+    emergency: ["For immediate danger, use your established emergency contact. This portal is not an emergency response service.", "Kung may agarang panganib, tawagan agad ang emergency contact ninyo."],
+    submit: ["Submit concern", "Ipadala ang report"],
+    privacy: ["Do not include passwords, card details, or private documents. Your unit is linked to your tenant account.", "Huwag isama ang password, card details, o pribadong dokumento. Naka-link na ang unit ninyo sa account."],
+    howTitle: ["What happens next?", "Ano ang susunod?"],
+    how1: ["Save your private tracking link.", "I-save ang private tracking link."],
+    how1Body: ["Sign in to your tenant account to open this link. Keep the link private.", "Mag-sign in sa tenant account ninyo para mabuksan ito. Huwag i-share ang link."],
+    how2: ["Management reviews your report.", "Titingnan ng management ang report."],
+    how2Body: ["A saved report does not mean it has been read. Updates appear on your tracking page.", "Na-save na ang report, pero maaaring hindi pa ito nababasa. Makikita ang mga update sa tracking page."],
+    how3: ["Follow the progress.", "Tingnan ang status."],
+    how3Body: ["Reply with details or reopen a resolved concern if the problem persists.", "Mag-reply kung may dagdag na detalye. I-reopen ang concern kung may problema pa."],
+    haveLink: ["Already have a concern?", "May na-report na ba kayo?"],
+    haveLinkBody: ["Open the private tracking link you saved when you submitted it.", "Buksan ang private tracking link na nakuha ninyo noong nag-report kayo."],
+    pasteLink: ["Paste your tracking link", "I-paste ang tracking link"],
+    openTracking: ["Open tracking", "Tingnan ang status"],
+    yourConcern: ["Your concern", "Concern ninyo"],
+    saveLink: ["Save this private tracking link", "I-save ang private tracking link na ito"],
+    copy: ["Copy link", "I-copy ang link"],
+    refresh: ["Refresh updates", "I-refresh ang mga update"],
+    reply: ["Add a reply", "Mag-reply"],
+    reopen: ["The issue persists; reopen this concern.", "May problema pa. I-reopen ang concern na ito."],
+    sendReply: ["Send reply", "Ipadala ang reply"],
+    changePassword: ["Change password", "Palitan ang password"],
+    signOut: ["Sign out", "Mag-sign out"],
+    currentPassword: ["Current password", "Kasalukuyang password"],
+    newPassword: ["New password", "Bagong password"],
+    repeatPassword: ["Repeat new password", "I-type ulit ang bagong password"],
+    passwordHelp: ["Use at least 15 characters. Choose a password you do not use elsewhere.", "Gumamit ng 15 character o higit pa. Pumili ng password na hindi ninyo ginagamit sa ibang account."],
+    savePassword: ["Save password", "I-save ang password"],
+    cancel: ["Cancel", "I-cancel"],
+    humanUpdates: ["Updates from management", "Mga update mula sa management"],
+};
 const statusLabels={received:["Received","Natanggap"],acknowledged:["Acknowledged","Nabasa na"],scheduled:["Scheduled","Naka-schedule"],in_progress:["In progress","Inaaksyunan"],waiting_for_tenant:["Waiting for tenant","Naghihintay sa tenant"],resolved:["Resolved","Naayos na"]};
 let refreshTimer;
 let tenantSession=null;
 let config,language="en",ownerToken="",queueItems=[],selected=null,tracked=null,trackingId="",trackingKey="",noticeVersion=null;
 const isManager=location.pathname==="/manager";
+const languageKey = "ticketpilot-tenant-language";
+if (!isManager) {
+    try { if (localStorage.getItem(languageKey) === "fil") language = "fil"; } catch {}
+    $("language").value = language;
+}
+const tenantErrors = {
+    "Current password is incorrect": "Mali ang kasalukuyang password.",
+    "Choose a different password": "Pumili ng ibang password.",
+    "Use a password between 15 and 128 characters": "Gumamit ng password na may 15 hanggang 128 character.",
+    "Account changed. Sign in again before retrying.": "May nabago sa account. Mag-sign in ulit bago subukan muli.",
+    "Refresh the page before submitting this request": "I-refresh ang page bago subukan ulit.",
+    "This record changed. Refresh and try again.": "May bagong update sa concern. I-refresh ang page at subukan ulit.",
+    "Too many requests. Please wait a minute.": "Masyadong maraming request. Maghintay ng isang minuto bago subukan ulit.",
+    "Concern not found or tracking key is incorrect": "Hindi makita ang concern. I-check ang private tracking link ninyo.",
+    "Only a resolved concern can be reopened": "Maaaring i-reopen ang concern kapag ang status ay Naayos na.",
+    "Tenant login is temporarily unavailable": "Hindi makapag-sign in ngayon. Subukan ulit mamaya.",
+};
+function tenantError(detail, fallback) {
+    if (!isManager && language === "fil") return tenantErrors[detail] || fallback;
+    return typeof detail === "string" ? detail : fallback;
+}
 function text(pair){return pair[language==="fil"?1:0]}
 function node(tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n}
 function message(value,error=false){$("globalMessage").replaceChildren();if(value)$("globalMessage").append(node("div",value,"message"+(error?" error":"")));}
@@ -15,8 +81,8 @@ function categoryLabel(id){const c=config?.categories.find(c=>c.id===id);return 
 function statusLabel(id){return statusLabels[id]?text(statusLabels[id]):id}
 function option(value,label){const o=node("option",label);o.value=value;return o}
 function tag(value,urgent=false){return node("span",value,"tag"+(urgent?" urgent":""))}
-async function api(path,method="GET",body,manager=false,key){const headers={};if(body!==undefined)headers["Content-Type"]="application/json";if(manager)headers["X-Admin-Token"]=ownerToken;else if(method!=="GET"&&method!=="HEAD"){if(!tenantSession?.csrf_token){signInAgain();throw new Error("Tenant sign-in required")}headers["X-CSRF-Token"]=tenantSession.csrf_token}if(key)headers["X-Ticket-Key"]=key;const r=await fetch("/api/apartments"+path,{method,headers,credentials:"same-origin",body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});if(!r.ok){if(r.status===401){if(manager)lockManager();else signInAgain()}let detail;try{detail=(await r.json()).detail}catch{detail="Request failed"}throw new Error(typeof detail==="string"?detail:(language==="fil"?"Pakisuri ang mga detalye at subukan muli.":"Please check the form details and try again."))}return r.json()}
-function translate(){document.documentElement.lang=language==="fil"?"fil":"en";document.querySelectorAll("[data-t]").forEach(n=>{if(words[n.dataset.t])n.textContent=text(words[n.dataset.t])});if(config){const current=$("category").value;$("category").replaceChildren(...config.categories.map(c=>option(c.id,c[language])));if(current)$("category").value=current;showGuidance();if(tracked)renderTenant(tracked)}}
+async function api(path,method="GET",body,manager=false,key){const headers={};if(body!==undefined)headers["Content-Type"]="application/json";if(manager)headers["X-Admin-Token"]=ownerToken;else if(method!=="GET"&&method!=="HEAD"){if(!tenantSession?.csrf_token){signInAgain();throw new Error("Tenant sign-in required")}headers["X-CSRF-Token"]=tenantSession.csrf_token}if(key)headers["X-Ticket-Key"]=key;const r=await fetch("/api/apartments"+path,{method,headers,credentials:"same-origin",body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});if(!r.ok){if(r.status===401){if(manager)lockManager();else signInAgain()}let detail;try{detail=(await r.json()).detail}catch{detail="Request failed"}throw new Error(tenantError(detail, text(["Please check the form details and try again.", "I-check ang mga detalye at subukan ulit."])))}return r.json()}
+function translate(){document.documentElement.lang=language==="fil"?"fil":"en";document.querySelectorAll("[data-t]").forEach(n=>{if(words[n.dataset.t])n.textContent=text(words[n.dataset.t])});document.querySelectorAll("[data-t-placeholder]").forEach(n => { n.placeholder = text(words[n.dataset.tPlaceholder]); });if(config){const current=$("category").value;$("category").replaceChildren(...config.categories.map(c=>option(c.id,c[language])));if(current)$("category").value=current;showGuidance();if(tracked)renderTenant(tracked)}}
 function showGuidance(){$("guidance").textContent=config?.guidance[$("category").value]?.[language]||""}
 function showNotice(){const n=config.notice;$("buildingNotice").hidden=!n;if(n){$("noticeTitle").textContent=n.title;$("noticeMessage").textContent=n.message;$("noticeTime").textContent=date(n.updated_at)}}
 function trackingUrl(){const u=new URL("/tenant",location.origin);u.hash=new URLSearchParams({ticket:trackingId,key:trackingKey}).toString();return u.href}
@@ -24,13 +90,13 @@ function addHistory(root,updates){root.append(node("h3",language==="fil"?"Mga up
 function details(record){const root=node("div");root.append(node("h3",record.title));const meta=node("div",undefined,"meta");meta.append(tag("Unit "+record.unit),tag(categoryLabel(record.category)),tag(statusLabel(record.status)),tag(record.priority,record.priority==="urgent"));root.append(meta,node("p",record.description,"description"),node("p",record.reference+" \u00b7 "+date(record.created_at),"fine"));return root}
 function renderTenant(record){tracked=record;$("trackingPanel").hidden=false;$("trackingReference").textContent=record.reference;$("trackingLink").value=trackingUrl();const root=$("tenantDetail");root.replaceChildren(details(record));addHistory(root,record.updates);$("reopenLabel").hidden=record.status!=="resolved";$("reopen").checked=false}
 async function refreshTracked(){const [record,latestConfig]=await Promise.all([api("/concerns/"+encodeURIComponent(trackingId),"GET",undefined,false,trackingKey),api("/config")]);config=latestConfig;showNotice();renderTenant(record)}
-async function loadTracking(value){const u=new URL(value,location.origin);if(u.origin!==location.origin||u.pathname!=="/tenant")throw new Error("Use the private tracking link from this portal.");const params=new URLSearchParams(u.hash.slice(1));if(!params.get("ticket")||!params.get("key"))throw new Error("The tracking link is incomplete.");trackingId=params.get("ticket");trackingKey=params.get("key");await refreshTracked();history.replaceState(null,"",trackingUrl());$("trackingPanel").scrollIntoView({block:"start"})}
+async function loadTracking(value){const u=new URL(value,location.origin);if(u.origin!==location.origin||u.pathname!=="/tenant")throw new Error(text(["Use the private tracking link from this portal.", "Gamitin ang private tracking link na galing sa portal na ito."]));const params=new URLSearchParams(u.hash.slice(1));if(!params.get("ticket")||!params.get("key"))throw new Error(text(["The tracking link is incomplete.", "Kulang ang tracking link. I-copy ulit ang buong link."]));trackingId=params.get("ticket");trackingKey=params.get("key");await refreshTracked();history.replaceState(null,"",trackingUrl());$("trackingPanel").scrollIntoView({block:"start"})}
 function busy(form,fn){return async event=>{event.preventDefault();const button=form.querySelector("button[type=submit]");button.disabled=true;try{await fn();}catch(e){message(e.message,true)}finally{button.disabled=false}}}
-$("language").onchange=()=>{language=$("language").value;translate();if(tenantSession)updateTenantIdentity()};$("category").onchange=showGuidance;
-$("concernForm").onsubmit=busy($("concernForm"),async()=>{if(!tenantSession?.tenant?.unit){signInAgain();return}const f=new FormData($("concernForm"));const result=await api("/concerns","POST",{unit:tenantSession.tenant.unit,category:f.get("category"),title:f.get("title"),description:f.get("description"),language,urgent:$("urgent").checked});trackingId=result.ticket.id;trackingKey=result.tracking_key;renderTenant(result.ticket);history.replaceState(null,"",trackingUrl());$("concernForm").reset();showGuidance();message(language==="fil"?"Na-save ang concern. Itabi ang pribadong tracking link. Hindi pa nito kinukumpirma na nabasa na ito ng management.":result.receipt+" Save your private tracking link.");$("trackingPanel").scrollIntoView({block:"start"})});
+$("language").onchange=()=>{language=$("language").value;if(!isManager){try { localStorage.setItem(languageKey, language); } catch {}}translate();if(tenantSession){updateTenantIdentity();showNotice()}};$("category").onchange=showGuidance;
+$("concernForm").onsubmit=busy($("concernForm"),async()=>{if(!tenantSession?.tenant?.unit){signInAgain();return}const f=new FormData($("concernForm"));const result=await api("/concerns","POST",{unit:tenantSession.tenant.unit,category:f.get("category"),title:f.get("title"),description:f.get("description"),language,urgent:$("urgent").checked});trackingId=result.ticket.id;trackingKey=result.tracking_key;renderTenant(result.ticket);history.replaceState(null,"",trackingUrl());$("concernForm").reset();showGuidance();message(language==="fil"?"Na-save na ang report. I-save ang private tracking link para makita ang mga update mula sa management.":result.receipt+" Save your private tracking link.");$("trackingPanel").scrollIntoView({block:"start"})});
 $("openTrackingForm").onsubmit=busy($("openTrackingForm"),async()=>loadTracking($("existingLink").value.trim()));
 $("refreshTracking").onclick=()=>refreshTracked().catch(e=>message(e.message,true));
-$("copyTracking").onclick=async()=>{try{await navigator.clipboard.writeText(trackingUrl());message(language==="fil"?"Nakopya ang pribadong link. Huwag itong i-share sa group chat.":"Private link copied. Do not share it in the group chat.")}catch{$("trackingLink").select();message("Select and copy the private link above.")}};
+$("copyTracking").onclick=async()=>{try{await navigator.clipboard.writeText(trackingUrl());message(language==="fil"?"Na-copy na ang private link. Huwag itong i-share sa group chat.":"Private link copied. Do not share it in the group chat.")}catch{$("trackingLink").select();message(text(["Select and copy the private link above.", "Piliin at i-copy ang private link sa itaas."]))}};
 $("replyForm").onsubmit=busy($("replyForm"),async()=>{const result=await api("/concerns/"+trackingId+"/replies","POST",{version:tracked.version,message:$("replyText").value,reopen:$("reopen").checked},false,trackingKey);renderTenant(result);$("replyText").value="";message(language==="fil"?"Na-save ang reply.":"Reply saved.")});
 function queueRender(){const root=$("queueList");root.replaceChildren();const status=$("statusFilter").value,unit=$("unitFilter").value,category=$("categoryFilter").value;const rows=queueItems.filter(r=>(status==="all"||(status==="active"?r.status!=="resolved":r.status===status))&&(unit==="all"||r.unit===unit)&&(category==="all"||r.category===category));if(!rows.length)root.append(node("p","No concerns match these filters.","empty"));for(const r of rows){const row=node("div",undefined,"queue-row"),body=node("div");body.append(node("strong",r.title),node("p","Unit "+r.unit+" \u00b7 "+categoryLabel(r.category)+" \u00b7 "+r.reference),tag(statusLabel(r.status)),document.createTextNode(" "),tag(r.priority,r.priority==="urgent"),node("p",date(r.created_at),"fine"));const button=node("button","Review","secondary");button.onclick=()=>openManagerRecord(r.id).catch(e=>message(e.message,true));row.append(body,button);root.append(row)}}
 async function refreshQueue(){const q=await api("/manage/concerns","GET",undefined,true);queueItems=q.items;queueRender();$("queueScope").textContent=q.scope;$("lastChecked").textContent="Last checked "+date(new Date().toISOString())+" \u00b7 "+refreshDescription();const stats=$("managerStats");stats.replaceChildren();const active=q.items.filter(r=>r.status!=="resolved");for(const [label,value] of [["Unresolved",active.length],["Urgent / unresolved",active.filter(r=>r.priority==="urgent").length],["Awaiting acknowledgement",q.counts.received||0]]){const c=node("div",undefined,"stat");c.append(node("strong",String(value)),node("span",label));stats.append(c)}document.title=(active.length?"("+active.length+") ":"")+"TicketPilot | Manager";const shared=$("sharedIssues");shared.replaceChildren();for(const g of q.possible_shared_issues){const n=node("aside",undefined,"notice");n.append(node("strong",categoryLabel(g.category)+": reports from "+g.unit_count+" units"),node("p",g.note));shared.append(n)}}
@@ -39,14 +105,14 @@ function select(values,current){const n=node("select");n.append(...values.map(v=
 async function openManagerRecord(id){selected=await api("/manage/concerns/"+id,"GET",undefined,true);const r=selected,root=$("managerDetail");root.hidden=false;root.replaceChildren(node("h2","Review concern"),details(r));addHistory(root,r.updates);const privateBox=node("div",undefined,"private");privateBox.append(node("h3","Private manager notes"));if(!r.internal_notes.length)privateBox.append(node("p","No private notes."));for(const note of r.internal_notes)privateBox.append(node("p",note.text,"description"),node("small",date(note.at)));root.append(privateBox);const form=node("form"),status=select(Object.keys(statusLabels).map(s=>[s,statusLabels[s][0]]),r.status),priority=select(["normal","high","urgent"].map(s=>[s,s]),r.priority),assigned=node("input"),update=node("textarea"),internal=node("textarea");assigned.maxLength=80;assigned.value=r.assigned_to;update.maxLength=1000;internal.maxLength=1000;form.append(field("Status",status),field("Priority (manager reviewed)",priority),field("Assigned to / responsible person",assigned),field("Update for this tenant",update),field("Private note (not visible to tenant)",internal));const button=node("button","Save changes");button.type="submit";const reload=node("button","Reload concern","secondary");reload.type="button";reload.onclick=()=>openManagerRecord(id).catch(e=>message(e.message,true));form.append(button,document.createTextNode(" "),reload);form.onsubmit=busy(form,async()=>{await api("/manage/concerns/"+id,"PATCH",{version:r.version,status:status.value,priority:priority.value,assigned_to:assigned.value,message:update.value,internal_note:internal.value},true);await refreshQueue();await openManagerRecord(id);message("Concern updated. Tenant-visible messages appear on the private tracking page.")});root.append(form);root.scrollIntoView({block:"start"})}
 async function loadManagerNotice(){const n=await api("/manage/notice","GET",undefined,true);noticeVersion=n.version;$("noticeHeading").value=n.title;$("noticeBody").value=n.message;$("noticeActive").checked=n.active}
 $("loginForm").onsubmit=busy($("loginForm"),async()=>{ownerToken=$("managerToken").value.trim();config=await api("/config","GET",undefined,true);applyConfig();await refreshQueue();await loadManagerNotice();$("managerToken").value="";$("managerContent").hidden=false;$("managerLogin").hidden=true;message("")});
-function lockManager(){clearInterval(refreshTimer);ownerToken="";queueItems=[];selected=null;$("queueList").replaceChildren();$("managerDetail").replaceChildren();$("managerDetail").hidden=true;$("managerStats").replaceChildren();$("sharedIssues").replaceChildren();$("noticeForm").reset();$("managerContent").hidden=true;$("managerLogin").hidden=false;document.title="TicketPilot | Manager";message("Manager dashboard locked.")}
+function lockManager(){closeRentTracker();clearInterval(refreshTimer);ownerToken="";queueItems=[];selected=null;$("queueList").replaceChildren();$("managerDetail").replaceChildren();$("managerDetail").hidden=true;$("managerStats").replaceChildren();$("sharedIssues").replaceChildren();$("noticeForm").reset();$("managerContent").hidden=true;$("managerLogin").hidden=false;document.title="TicketPilot | Manager";message("Manager dashboard locked.")}
 $("lockManager").onclick=lockManager;
 $("refreshQueue").onclick=()=>refreshQueue().catch(e=>message(e.message,true));for(const id of ["statusFilter","unitFilter","categoryFilter"])$(id).onchange=queueRender;
 $("noticeForm").onsubmit=busy($("noticeForm"),async()=>{const n=await api("/manage/notice","PUT",{version:noticeVersion,title:$("noticeHeading").value,message:$("noticeBody").value,active:$("noticeActive").checked},true);noticeVersion=n.version;message("Building notice saved.")});
 function applyConfig(){ $("buildingName").textContent=config.building_name;$("unitFilter").replaceChildren(option("all","All units"),...config.units.map(u=>option(u,"Unit "+u)));$("categoryFilter").replaceChildren(option("all","All categories"),...config.categories.map(c=>option(c.id,c.en)));if(!isManager){const unit=tenantSession.tenant.unit;$("unit").replaceChildren(option(unit,"Unit "+unit));$("unit").disabled=true;updateTenantIdentity()}translate();showNotice();if(isManager)configureRefresh();$("submitConcern").disabled=!config.intake_available;if(!config.intake_available)message("Management has not enabled concern intake yet.",true)}
 async function start(){$("tenantView").hidden=true;$("managerView").hidden=!isManager;$("modeLink").href=isManager?"/tenant":"/manager";$("modeLink").textContent=isManager?"Tenant portal":"Manager";$("portalLink").value=new URL("/tenant",location.origin).href;if(isManager){translate();return}tenantSession=await tenantAuth("/session");if(!tenantSession?.tenant?.id||!tenantSession?.tenant?.unit||!tenantSession.csrf_token){signInAgain();return}config=await api("/config");applyConfig();$("tenantView").hidden=false;if(location.hash)await loadTracking(location.href)}
-async function tenantAuth(path,method="GET",body){const headers={};if(body!==undefined)headers["Content-Type"]="application/json";if(method!=="GET"&&method!=="HEAD"&&tenantSession?.csrf_token)headers["X-CSRF-Token"]=tenantSession.csrf_token;const r=await fetch("/api/tenant"+path,{method,headers,credentials:"same-origin",cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){if(r.status===401&&path==="/logout")return {};if(r.status===401&&path==="/session")signInAgain();let detail;try{detail=(await r.json()).detail}catch{detail="Request failed"}throw new Error(typeof detail==="string"?detail:(language==="fil"?"Hindi makumpleto ang request.":"Could not complete the request."))}return r.status===204?{}:r.json()}
-function updateTenantIdentity(){const t=tenantSession?.tenant;$("tenantIdentity").textContent=t?(language==="fil"?"Naka-sign in: ":"Signed in: ")+t.username+" ? Unit "+t.unit:""}
+async function tenantAuth(path,method="GET",body){const headers={};if(body!==undefined)headers["Content-Type"]="application/json";if(method!=="GET"&&method!=="HEAD"&&tenantSession?.csrf_token)headers["X-CSRF-Token"]=tenantSession.csrf_token;const r=await fetch("/api/tenant"+path,{method,headers,credentials:"same-origin",cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){if(r.status===401&&path==="/logout")return {};if(r.status===401&&path==="/session")signInAgain();let detail;try{detail=(await r.json()).detail}catch{detail="Request failed"}throw new Error(tenantError(detail, text(["Could not complete the request.", "Hindi natuloy ang request. Subukan ulit."])))}return r.status===204?{}:r.json()}
+function updateTenantIdentity(){const t=tenantSession?.tenant;$("tenantIdentity").textContent=t?(language==="fil"?"Naka-sign in: ":"Signed in: ")+t.username+" · Unit "+t.unit:""}
 function clearTenantData(){tracked=null;trackingId="";trackingKey="";$("trackingPanel").hidden=true;$("tenantDetail").replaceChildren();$("trackingLink").value="";$("trackingReference").textContent="";$("concernForm").reset();$("replyForm").reset();$("openTrackingForm").reset();$("tenantPasswordForm").reset();$("tenantPasswordPanel").hidden=true;$("buildingNotice").hidden=true;$("noticeTitle").textContent="";$("noticeMessage").textContent="";$("noticeTime").textContent="";history.replaceState(null,"","/tenant")}
 function signInAgain(){const target=new URL("/tenant/login",location.origin);const p=new URLSearchParams(location.hash.slice(1));if(/^apt_[0-9a-f]{32}$/.test(p.get("ticket")||"")&&/^[A-Za-z0-9_-]{32,128}$/.test(p.get("key")||""))target.hash=new URLSearchParams({ticket:p.get("ticket"),key:p.get("key")}).toString();clearTenantData();tenantSession=null;$("tenantIdentity").textContent="";$("tenantView").hidden=true;location.replace(target.href)}
 $("tenantLogout").onclick=async()=>{const button=$("tenantLogout");button.disabled=true;try{await tenantAuth("/logout","POST");clearTenantData();tenantSession=null;$("tenantIdentity").textContent="";$("tenantView").hidden=true;location.replace(new URL("/tenant/login",location.origin).href)}catch(error){clearTenantData();message(language==="fil"?"Hindi makumpleto ang sign out. Subukan muli.":"Sign out could not be completed. Please try again.",true)}finally{button.disabled=false}};
@@ -56,3 +122,248 @@ $("tenantPasswordForm").onsubmit=busy($("tenantPasswordForm"),async()=>{if($("te
 start().catch(e=>message(e.message,true));
 function refreshDescription(){const seconds=config?.manager_refresh_seconds??30;return seconds===0?"manual refresh":"refreshes every "+seconds+" seconds while open"}
 function configureRefresh(){clearInterval(refreshTimer);const seconds=config?.manager_refresh_seconds??30;$("refreshPolicy").textContent=seconds===0?"Refresh the queue when you want to check new concerns. Automatic refresh is off.":"The open dashboard refreshes every "+seconds+" seconds. Keep an agreed review routine.";if(seconds>0)refreshTimer=setInterval(()=>{if(ownerToken&&!document.hidden&&!$("managerContent").hidden)refreshQueue().catch(e=>message(e.message,true))},seconds*1000)}
+
+// Manager rent ledger. Data and the pending payment ID are discarded on lock.
+const rentPrice = new Intl.NumberFormat("en-PH", {style: "currency", currency: "PHP"});
+const rentLabels = {scheduled: "Scheduled", due_today: "Due today", overdue: "Overdue", paid: "Paid"};
+let rentGeneration = 0;
+let rentBusy = false;
+let rentList = null;
+let rentDetail = null;
+let editingRent = false;
+let pendingRentPayment = null;
+
+function rentMoney(centavos) {
+    return rentPrice.format(centavos / 100);
+}
+
+function rentCentavos(value) {
+    const parts = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(value.trim());
+    if (!parts) throw new Error("Enter an amount in pesos, with up to two decimal places.");
+    const cents = Number(parts[1]) * 100 + Number((parts[2] || "").padEnd(2, "0"));
+    if (cents <= 0 || cents > 1_000_000_000) throw new Error("Enter an amount from PHP 0.01 to PHP 10,000,000.00.");
+    return cents;
+}
+
+function clearRentDetail() {
+    rentDetail = null;
+    $("rentDetails").replaceChildren();
+    $("rentTerms").reset();
+    $("rentTerms").hidden = true;
+    for (const field of ["rate", "start", "firstDue"]) $("rentTerms").elements[field].readOnly = false;
+    $("rentPayment").reset();
+    $("rentPayment").elements.due.replaceChildren();
+    $("rentPayment").hidden = true;
+}
+
+function closeRentTracker() {
+    rentGeneration += 1;
+    rentBusy = false;
+    rentList = null;
+    pendingRentPayment = null;
+    clearRentDetail();
+    for (const id of ["rentUnit", "rentLease"]) $(id).replaceChildren();
+    $("rentMessage").replaceChildren();
+    $("rentTracker").hidden = true;
+}
+
+function rentStatus(status, error = false) {
+    const target = $("rentMessage");
+    target.replaceChildren();
+    if (status) target.append(node("p", status, error ? "message error" : "message"));
+}
+
+async function rentRequest(path, method = "GET", body, generation = rentGeneration) {
+    const headers = {"X-Admin-Token": ownerToken};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const response = await fetch("/api/apartments/manage/rent" + path, {
+        method, headers, credentials: "same-origin", cache: "no-store",
+        body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    if (generation !== rentGeneration) return null;
+    if (response.status === 401) {
+        lockManager();
+        return null;
+    }
+    const data = await response.json();
+    if (generation !== rentGeneration) return null;
+    if (!response.ok) {
+        const label = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+        throw new Error(typeof label === "string" ? label : "The rent tracker request failed.");
+    }
+    return data;
+}
+
+async function rentAction(action) {
+    if (rentBusy || !ownerToken || $("rentTracker").hidden) return;
+    const generation = rentGeneration;
+    rentBusy = true;
+    const buttons = Array.from($("rentTracker").querySelectorAll("button, select"))
+        .filter(control => control.id !== "closeRent");
+    buttons.forEach(button => { button.disabled = true; });
+    rentStatus("");
+    try {
+        await action(generation);
+    } catch (error) {
+        if (generation === rentGeneration) rentStatus(error.message, true);
+    } finally {
+        if (generation === rentGeneration) {
+            rentBusy = false;
+            buttons.forEach(button => { button.disabled = false; });
+        }
+    }
+}
+
+async function refreshRentLeases(unit, leaseId, generation) {
+    const data = await rentRequest("", "GET", undefined, generation);
+    if (!data) return;
+    rentList = data;
+    $("rentUnit").replaceChildren(...data.units.map(item => option(item, "Unit " + item)));
+    $("rentUnit").value = data.units.includes(unit) ? unit : data.units[0];
+    await selectRentUnit(leaseId, generation);
+}
+
+async function selectRentUnit(leaseId, generation) {
+    const leases = rentList.leases.filter(lease => lease.unit === $("rentUnit").value);
+    const select = $("rentLease");
+    select.replaceChildren(...leases.map(lease => option(lease.id,
+        lease.start_date + " to " + lease.end_date + " · " + rentMoney(lease.monthly_centavos))));
+    if (!leases.length) {
+        select.append(option("", "No contracts for this unit"));
+        clearRentDetail();
+        rentStatus("Add a contract to begin tracking monthly rent for this unit.");
+        return;
+    }
+    select.value = leases.some(lease => lease.id === leaseId) ? leaseId : leases[0].id;
+    await loadRentDetail(generation);
+}
+
+async function loadRentDetail(generation) {
+    clearRentDetail();
+    const id = $("rentLease").value;
+    if (!id) return;
+    const data = await rentRequest("/" + encodeURIComponent(id), "GET", undefined, generation);
+    if (data) showRentDetail(data);
+}
+
+function showRentDetail(data) {
+    clearRentDetail();
+    rentDetail = data;
+    const detailBox = $("rentDetails");
+    const lease = data.lease;
+    const edit = node("button", "Edit contract", "secondary");
+    edit.type = "button";
+    edit.onclick = () => openRentTerms(true);
+    detailBox.append(node("p", "Unit " + lease.unit + " · " + rentMoney(lease.monthly_centavos) +
+        " monthly · " + lease.start_date + " to " + lease.end_date), edit, node("h3", "Payment timeline"));
+    const table = node("table", undefined, "rent-table");
+    const headings = table.createTHead().insertRow();
+    ["Due date", "Rent due", "Paid", "Status", "Payment history"].forEach(label => {
+        const header = node("th", label);
+        header.scope = "col";
+        headings.append(header);
+    });
+    const body = table.createTBody();
+    for (const period of data.timeline) {
+        const row = body.insertRow();
+        const partial = period.paid_centavos > 0 && period.status !== "paid";
+        const cellValues = [
+            period.due_date, rentMoney(period.amount_centavos), rentMoney(period.paid_centavos),
+            rentLabels[period.status] + (partial ? " · Partially paid" : ""),
+            period.payments.map(payment => payment.paid_on + " · " + rentMoney(payment.amount_centavos)).join("\n") || "—"
+        ];
+        cellValues.forEach(value => { row.insertCell().textContent = value; });
+    }
+    const scroll = node("div", undefined, "rent-table-scroll");
+    scroll.append(table);
+    detailBox.append(scroll);
+    const outstanding = data.timeline.filter(period => period.status !== "paid");
+    const payment = $("rentPayment");
+    if (outstanding.length) {
+        payment.elements.due.replaceChildren(...outstanding.map(period => option(period.due_date,
+            period.due_date + " · " + rentMoney(period.amount_centavos - period.paid_centavos) + " remaining")));
+        payment.elements.paidOn.value = rentList.today;
+        payment.elements.paidOn.max = rentList.today;
+        payment.hidden = false;
+    }
+}
+
+function openRentTerms(edit) {
+    if (rentBusy || !rentList?.units.length) return;
+    editingRent = edit;
+    const form = $("rentTerms");
+    const lease = edit ? rentDetail.lease : null;
+    const locked = edit && rentDetail.timeline.some(period => period.paid_centavos > 0);
+    form.reset();
+    $("rentTermsTitle").textContent = (edit ? "Edit contract for " : "New contract for ") +
+        "Unit " + $("rentUnit").value;
+    form.elements.rate.value = lease ? (lease.monthly_centavos / 100).toFixed(2) : "";
+    form.elements.start.value = lease?.start_date || "";
+    form.elements.end.value = lease?.end_date || "";
+    form.elements.firstDue.value = lease?.first_due_date || "";
+    for (const name of ["rate", "start", "firstDue"]) form.elements[name].readOnly = locked;
+    form.hidden = false;
+    $("rentPayment").hidden = true;
+    if (locked) rentStatus("Rent, contract start and first due date are locked once payments are recorded.");
+    form.elements[locked ? "end" : "rate"].focus();
+}
+
+$("openRent").onclick = () => {
+    if (!ownerToken || !$("rentTracker").hidden) return;
+    $("rentTracker").hidden = false;
+    rentAction(generation => refreshRentLeases("", "", generation));
+};
+$("closeRent").onclick = () => { closeRentTracker(); $("openRent").focus(); };
+$("rentUnit").onchange = () => rentAction(generation => selectRentUnit("", generation));
+$("rentLease").onchange = () => rentAction(loadRentDetail);
+$("newRentLease").onclick = () => openRentTerms(false);
+$("cancelRentTerms").onclick = () => {
+    $("rentTerms").hidden = true;
+    if (rentDetail?.timeline.some(period => period.status !== "paid")) $("rentPayment").hidden = false;
+    rentStatus("");
+};
+
+$("rentTerms").onsubmit = event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    rentAction(async generation => {
+        const terms = {
+            monthly_centavos: rentCentavos(form.elements.rate.value),
+            start_date: form.elements.start.value,
+            end_date: form.elements.end.value,
+            first_due_date: form.elements.firstDue.value
+        };
+        const lease = editingRent ? rentDetail.lease : null;
+        const unit = $("rentUnit").value;
+        const result = lease
+            ? await rentRequest("/" + encodeURIComponent(lease.id), "PATCH", {...terms, expected_version: lease.version}, generation)
+            : await rentRequest("", "POST", {...terms, unit}, generation);
+        if (!result) return;
+        await refreshRentLeases(unit, result.lease.id, generation);
+        if (generation === rentGeneration) rentStatus("Contract saved.");
+    });
+};
+
+$("rentPayment").onsubmit = event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    rentAction(async generation => {
+        const lease = rentDetail.lease;
+        const payment = {
+            due_date: form.elements.due.value,
+            paid_on: form.elements.paidOn.value,
+            amount_centavos: rentCentavos(form.elements.amount.value)
+        };
+        const fingerprint = JSON.stringify([lease.id, payment]);
+        if (pendingRentPayment?.fingerprint !== fingerprint) {
+            pendingRentPayment = {fingerprint, id: crypto.randomUUID()};
+        }
+        const result = await rentRequest("/" + encodeURIComponent(lease.id) + "/payments", "POST",
+            {...payment, expected_version: lease.version, payment_id: pendingRentPayment.id}, generation);
+        if (result) {
+            pendingRentPayment = null;
+            showRentDetail(result);
+            rentStatus("Payment recorded.");
+        }
+    });
+};

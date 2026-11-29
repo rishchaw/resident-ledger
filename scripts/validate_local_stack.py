@@ -169,6 +169,15 @@ def main():
         apartment_dashboard.raise_for_status()
         assert len(apartment_dashboard.json()["dashboard"]["panels"]) == 6
         report["apartment_grafana_dashboard"] = "6 provisioned apartment workflow/performance panels"
+        resources = client.get(args.grafana + "/api/dashboards/uid/ticketpilot-resources", auth=auth)
+        resources.raise_for_status()
+        assert len(resources.json()["dashboard"]["panels"]) == 10
+        report["resource_grafana_dashboard"] = "Application, Prometheus and Grafana process CPU/memory panels provisioned"
+        for uid, count in (("ticketpilot-service-health", 22), ("ticketpilot-monitoring-health", 32)):
+            health_dashboard = client.get(args.grafana + "/api/dashboards/uid/" + uid, auth=auth)
+            health_dashboard.raise_for_status()
+            assert len(health_dashboard.json()["dashboard"]["panels"]) == count
+        report["health_dashboards"] = "Service RED metrics and local monitoring internals provisioned"
     destination = ROOT / ".tools/local-validation.json"
     destination.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

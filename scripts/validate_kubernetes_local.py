@@ -143,10 +143,10 @@ def main():
                           timeout=20, trust_env=False) as grafana:
             response = grafana.get("/api/datasources/uid/ticketpilot-prometheus/health")
             require(response.status_code == 200 and response.json().get("status") == "OK", "Grafana datasource health failed")
-            for uid, panels in (("ticketpilot-aws", 10), ("ticketpilot-apartments", 6)):
+            for uid, panels in (("ticketpilot-aws", 10), ("ticketpilot-apartments", 6), ("ticketpilot-resources", 10), ("ticketpilot-service-health", 22), ("ticketpilot-monitoring-health", 32)):
                 response = grafana.get("/api/dashboards/uid/" + uid)
                 require(response.status_code == 200 and len(response.json()["dashboard"]["panels"]) == panels, "Grafana dashboard provisioning failed")
-        report["grafana"] = "Prometheus datasource healthy; both provisioned dashboards verified"
+        report["grafana"] = "Prometheus datasource healthy; all five provisioned dashboards verified"
         old_uid = app_pod_uid(commands)
         forwards[0].stop()
         commands.kube("rollout", "restart", "deployment/app")

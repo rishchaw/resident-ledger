@@ -17,6 +17,7 @@ configMapGenerator:
   files:
   - prometheus.yml=config/prometheus.yml
   - alerts.yml=config/alerts.yml
+  - self.yml=config/self.yml
 - name: grafana-datasource
   files:
   - prometheus.yml=config/grafana-datasource.yml
@@ -27,3 +28,6 @@ configMapGenerator:
   files:
   - apartments.json=config/apartments.json
   - ticketpilot.json=config/ticketpilot.json
+  - resources.json=config/resources.json
+  - service-health.json=config/service-health.json
+  - monitoring-health.json=config/monitoring-health.json

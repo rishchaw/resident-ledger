@@ -1,0 +1,46 @@
+{
+  "scrape_configs": [
+    {
+      "job_name": "prometheus",
+      "scrape_interval": "15s",
+      "scrape_timeout": "10s",
+      "static_configs": [
+        {
+          "targets": [
+            "localhost:9090"
+          ]
+        }
+      ],
+      "metric_relabel_configs": [
+        {
+          "source_labels": [
+            "__name__"
+          ],
+          "regex": "process_(cpu_seconds_total|resident_memory_bytes|start_time_seconds|open_fds|max_fds)|go_goroutines|go_memstats_heap_alloc_bytes|go_gc_duration_seconds_(sum|count)|prometheus_(config_last_reload_successful|config_last_reload_success_timestamp_seconds|engine_queries|engine_queries_concurrent_max|engine_query_duration_seconds_(sum|count)|tsdb_head_series|tsdb_head_chunks|tsdb_head_chunks_storage_size_bytes|tsdb_head_samples_appended_total|tsdb_storage_blocks_bytes|tsdb_wal_storage_size_bytes|tsdb_wal_corruptions_total|tsdb_compactions_failed_total|rule_evaluation_failures_total|rule_group_iterations_missed_total|http_requests_total|http_request_duration_seconds_(bucket|sum|count))",
+          "action": "keep"
+        }
+      ]
+    },
+    {
+      "job_name": "grafana",
+      "scrape_interval": "15s",
+      "scrape_timeout": "10s",
+      "static_configs": [
+        {
+          "targets": [
+            "grafana:3000"
+          ]
+        }
+      ],
+      "metric_relabel_configs": [
+        {
+          "source_labels": [
+            "__name__"
+          ],
+          "regex": "process_(cpu_seconds_total|resident_memory_bytes|start_time_seconds|open_fds|max_fds)|go_goroutines|go_memstats_heap_alloc_bytes|go_gc_duration_seconds_(sum|count)|grafana_(http_request_duration_seconds_(bucket|sum|count)|api_response_status_total|datasource_request_duration_seconds_(bucket|sum|count)|datasource_request_total|datasource_request_in_flight|http_request_in_flight|database_conn_(open|in_use|idle|wait_count_total|wait_duration_seconds))",
+          "action": "keep"
+        }
+      ]
+    }
+  ]
+}

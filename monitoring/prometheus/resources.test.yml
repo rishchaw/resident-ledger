@@ -1,0 +1,51 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "5m",
+  "tests": [
+    {
+      "interval": "5m",
+      "input_series": [
+        {
+          "series": "process_cpu_seconds_total{job=\"ticketpilot\",instance=\"aws-steady\"}",
+          "values": "0 30 60 90"
+        },
+        {
+          "series": "process_start_time_seconds{job=\"ticketpilot\",instance=\"aws-steady\"}",
+          "values": "1 1 1 1"
+        },
+        {
+          "series": "process_cpu_seconds_total{job=\"ticketpilot\",instance=\"gcp-steady\"}",
+          "values": "0 60 120 180"
+        },
+        {
+          "series": "process_start_time_seconds{job=\"ticketpilot\",instance=\"gcp-steady\"}",
+          "values": "1 1 1 1"
+        },
+        {
+          "series": "process_cpu_seconds_total{job=\"ticketpilot\",instance=\"replaced-process\"}",
+          "values": "0 500 900 1200"
+        },
+        {
+          "series": "process_start_time_seconds{job=\"ticketpilot\",instance=\"replaced-process\"}",
+          "values": "1 1 601 601"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "100 * (rate(process_cpu_seconds_total{job=\"ticketpilot\",instance=~\".*\"}[15m]) and on(job, instance) (changes(process_start_time_seconds{job=\"ticketpilot\",instance=~\".*\"}[15m]) == 0))",
+          "eval_time": "15m",
+          "exp_samples": [
+            {
+              "labels": "{job=\"ticketpilot\",instance=\"aws-steady\"}",
+              "value": 10
+            },
+            {
+              "labels": "{job=\"ticketpilot\",instance=\"gcp-steady\"}",
+              "value": 20
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

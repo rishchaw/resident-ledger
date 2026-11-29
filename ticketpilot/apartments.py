@@ -21,20 +21,20 @@ Category = Literal["water", "maintenance", "electrical", "billing", "renewal", "
 Status = Literal["received", "acknowledged", "scheduled", "in_progress", "waiting_for_tenant", "resolved"]
 Priority = Literal["normal", "high", "urgent"]
 CATEGORIES = [
-    {"id": "water", "en": "Water / plumbing", "fil": "Tubig / tubo"},
-    {"id": "maintenance", "en": "Repairs / maintenance", "fil": "Pagkukumpuni"},
+    {"id": "water", "en": "Water / plumbing", "fil": "Tubig / plumbing"},
+    {"id": "maintenance", "en": "Repairs / maintenance", "fil": "Repair / maintenance"},
     {"id": "electrical", "en": "Electrical concern", "fil": "Problema sa kuryente"},
-    {"id": "billing", "en": "Rent / utility billing", "fil": "Renta / singil"},
+    {"id": "billing", "en": "Rent / utility billing", "fil": "Renta / utility bill"},
     {"id": "renewal", "en": "Contract renewal", "fil": "Pag-renew ng kontrata"},
     {"id": "other", "en": "Other concern", "fil": "Iba pang concern"},
 ]
 GUIDANCE = {
- "water": {"en": "Tell management when the problem started, which taps are affected, and whether there is no water or low pressure. Management must confirm the cause and any restoration estimate.", "fil": "Sabihin kung kailan nagsimula, aling gripo ang apektado, at kung walang tubig o mahina ang pressure. Management ang magkukumpirma ng sanhi at oras ng pagbalik."},
- "maintenance": {"en": "Describe the damage and exact location. Management will arrange any repair and access with you; submitting this form does not schedule a visit.", "fil": "Ilarawan ang sira at eksaktong lokasyon. Makikipag-ayos ang management tungkol sa pagkukumpuni at pagpasok sa unit; hindi awtomatikong naka-schedule ang pagbisita."},
- "electrical": {"en": "Describe the location and what you noticed. For immediate danger, use your established emergency contact instead of waiting for a ticket update. A qualified person must assess repairs.", "fil": "Ilarawan ang lokasyon at napansin ninyo. Kung may agarang panganib, gamitin ang inyong emergency contact at huwag maghintay ng ticket update. Kwalipikadong tao ang dapat magsuri ng pagkukumpuni."},
- "billing": {"en": "Include the billing period and the item you want checked. Do not send bank passwords, card details, or account credentials. Management must verify the actual bill or payment.", "fil": "Ilagay ang billing period at ang singil na gustong ipa-check. Huwag magpadala ng password, card details, o login. Management ang magbe-verify ng bill o bayad."},
- "renewal": {"en": "State when your agreement ends and what you want to ask. Management must review your actual agreement; submitting a request does not approve renewal or change its terms.", "fil": "Sabihin kung kailan matatapos ang kasunduan at ang inyong tanong. Susuriin ng management ang aktuwal na kontrata; hindi nito awtomatikong inaaprubahan ang renewal o binabago ang terms."},
- "other": {"en": "Describe the concern and its location. Management will review it. For immediate danger, use your established emergency contact.", "fil": "Ilarawan ang concern at lokasyon. Susuriin ito ng management. Kung may agarang panganib, gamitin ang inyong emergency contact."},
+ "water": {"en": "Tell management when the problem started, which taps are affected, and whether there is no water or low pressure. Management must confirm the cause and any restoration estimate.", "fil": "Sabihin kung kailan nagsimula, aling mga gripo ang apektado, at kung walang tubig o mahina ang agos. Kukumpirmahin ng management ang sanhi at kung kailan posibleng bumalik ang tubig."},
+ "maintenance": {"en": "Describe the damage and exact location. Management will arrange any repair and access with you; submitting this form does not schedule a visit.", "fil": "Ilarawan ang sira at kung saan ito. Makikipag-ugnayan ang management para sa schedule ng repair at pagpasok sa unit. Maghintay ng kumpirmasyon bago ang pagbisita."},
+ "electrical": {"en": "Describe the location and what you noticed. For immediate danger, use your established emergency contact instead of waiting for a ticket update. A qualified person must assess repairs.", "fil": "Sabihin kung saan at ano ang napansin ninyo. Kung may agarang panganib, tawagan ang emergency contact ninyo. Ipasuri ang problema sa kwalipikadong electrician."},
+ "billing": {"en": "Include the billing period and the item you want checked. Do not send bank passwords, card details, or account credentials. Management must verify the actual bill or payment.", "fil": "Sabihin kung anong buwan o billing period at aling singil ang gusto ninyong ipa-check. Huwag isama ang password, card details, o login details. Ive-verify ng management ang bill o bayad."},
+ "renewal": {"en": "State when your agreement ends and what you want to ask. Management must review your actual agreement; submitting a request does not approve renewal or change its terms.", "fil": "Sabihin kung kailan matatapos ang kontrata at ano ang tanong ninyo. Susuriin ng management ang kontrata. Maghintay ng kumpirmasyon kung approved ang renewal o may pagbabago sa terms."},
+ "other": {"en": "Describe the concern and its location. Management will review it. For immediate danger, use your established emergency contact.", "fil": "Sabihin kung ano ang concern at saan ito nangyari. Titingnan ito ng management. Kung may agarang panganib, tawagan ang emergency contact ninyo."},
 }
 _attempts = OrderedDict()
 _lock = Lock()

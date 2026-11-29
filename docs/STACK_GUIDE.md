@@ -10,7 +10,7 @@ TicketPilot is one modular application. Tenant, manager and retrieval modules sh
 | Terraform | Creates native resources, scoped runtime identities, retention and pause settings; four separate private states | infra/bootstrap, infra/aws, infra/gcp/bootstrap, infra/gcp/app |
 | Kubernetes | Optional local kind exercise with Deployments, ClusterIP Services, probes, resource limits, ConfigMaps/Secrets and a fictional SQLite PVC | deploy/kubernetes, scripts/kubernetes_local.py |
 | Prometheus | Authenticated app metrics; local scrape15s, optional selected-cloud scrape300s; local seven-day/512MB retention | monitoring/prometheus, ticketpilot/observability.py |
-| Grafana | Provisioned Prometheus datasource and two dashboards: API/AI operations and apartment workflow | monitoring/grafana |
+| Grafana | Provisioned Prometheus datasource and five dashboards: service health, monitoring health, resource usage, API/AI operations and apartment workflow | monitoring/grafana |
 | AWS | Lambda/Function URL, DynamoDB, SSM, ECR, IAM and CloudWatch | [AWS diagram and rationale](ARCHITECTURE_AWS.md) |
 | GCP | Cloud Run, Firestore, Secret Manager, Artifact Registry, service account and native monitoring | [GCP diagram and rationale](ARCHITECTURE_GCP.md) |
 
@@ -53,9 +53,13 @@ sum by (route) (rate(ticketpilot_http_requests_total[15m]))
 sum by (status) (increase(ticketpilot_http_requests_total[15m]))
 ```
 
-Grafana opens at http://127.0.0.1:3000. Sign in privately and open TicketPilot AWS Operations and TicketPilot Apartment Operations. Cloud scrapes occur every five minutes; rate panels need at least two samples and use a15-minute window. Alerts are evaluated locally; this setup does not send tenant messages or provision an external alert notification receiver.
+Grafana opens at http://127.0.0.1:3000. Sign in privately and open TicketPilot Resource Usage for CPU and resident-memory charts, TicketPilot Apartment Operations for workflow metrics, and TicketPilot AWS Operations for API/AI and optional CloudWatch metrics. Cloud scrapes occur every five minutes; rate panels need at least two samples and use a15-minute window. Alerts are evaluated locally; this setup does not send tenant messages or provision an external alert notification receiver.
 
 The cloud application's counters belong to individual process/container lifetimes. Lambda environments can change between scrapes, so these graphs are diagnostic examples, not authoritative fleet totals, queue counts or billing records. Use CloudWatch or Cloud Run native metrics for fleet health. Scraping invokes the cloud app; stop monitoring after a demonstration. Native metrics and logs may also have service-specific charges.
+
+Resource Usage collects local Prometheus and Grafana process metrics every 15 seconds. Application metrics retain the selected cloud's five-minute scrape interval. CPU percentages use one core as 100%; resident memory uses automatic MiB/GiB formatting. The application CPU estimate requires two samples with the same process start time in its 15-minute window. Lambda and Cloud Run may replace the sampled process, so use native cloud metrics for the service-wide view. Select an application endpoint to compare retained AWS/GCP history.
+
+Service Health adds traffic, errors, latency percentiles, access failures and retrieval diagnostics. Monitoring Health inspects Prometheus query/storage/rule performance and Grafana HTTP/datasource/database performance. [Metric definitions, alert rules and interpretation](OBSERVABILITY.md) describes the measurements.
 
 ## Use Kubernetes separately
 

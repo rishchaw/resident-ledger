@@ -274,3 +274,20 @@ def test_firestore_unowned_record_stays_manager_only(firestore_client):
     assert client.get(public_path(receipt), headers={"X-Ticket-Key": receipt["tracking_key"]}).status_code == 404
     assert client.get("/api/apartments/manage/concerns/" + stored["id"], headers=OWNER).status_code == 200
     assert apartment_store.get(stored["id"]) == stored
+
+
+def test_rent_ledger_does_not_enter_firestore_concern_query(firestore_client):
+    client, db = firestore_client
+    url = "/api/apartments/manage/rent"
+    terms = {"unit": "1", "monthly_centavos": 850_000, "start_date": "2026-01-01",
+             "end_date": "2026-12-31", "first_due_date": "2026-01-31"}
+    assert client.get(url).status_code == 401
+    saved = client.post(url, headers=OWNER, json=terms)
+    assert saved.status_code == 201
+    lease = saved.json()["lease"]
+    assert client.get(f"{url}/{lease['id']}", headers=OWNER).json() == saved.json()
+    assert len(db.data[firestore_store.RENT_COLLECTION]) == 1
+    result = client.get("/api/apartments/manage/concerns", headers=OWNER)
+    assert result.status_code == 200
+    assert lease["id"] not in result.text
+    assert db.queries[-1][0] == firestore_store.APARTMENT_COLLECTION

@@ -295,5 +295,30 @@
         "overrides": []
       }
     }
+  ],
+  "links": [
+    {
+      "title": "CPU and memory",
+      "type": "link",
+      "url": "/d/ticketpilot-resources",
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Service health",
+      "type": "link",
+      "url": "/d/ticketpilot-service-health",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Monitoring health",
+      "type": "link",
+      "url": "/d/ticketpilot-monitoring-health",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    }
   ]
 }

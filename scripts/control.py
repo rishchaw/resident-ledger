@@ -193,8 +193,12 @@ class Controller:
             if allowed:result = self.run([*command, "--confirm-other-offline"])
         if action == "update" and result.returncode == 0:
             self.print("Redeploy finished. Choose Check status, then Start if the portal is paused and you want it online.")
-        if result.returncode and provider == "gcp" and action == "start":
-            self.print("First GCP start needs the tenant-login image and eight accounts. Use GCP Prepare if that upgrade is outstanding; renew GCP sign-in when requested. Start never performs that upgrade.")
+        needs_tenant_release = any(
+            message in output.lower()
+            for message in ("tenant auth image upgrade required", "no matching authentication proof")
+        )
+        if result.returncode and provider == "gcp" and action == "start" and needs_tenant_release:
+            self.print("The selected image needs tenant-login validation. Use GCP Prepare, then check GCP status.")
         return result.returncode
 
     def login(self, provider):

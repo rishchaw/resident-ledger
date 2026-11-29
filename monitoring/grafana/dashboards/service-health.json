@@ -1,0 +1,1057 @@
+{
+  "uid": "ticketpilot-service-health",
+  "title": "TicketPilot Service Health",
+  "schemaVersion": 41,
+  "version": 1,
+  "tags": [
+    "ticketpilot",
+    "observability"
+  ],
+  "timezone": "Asia/Manila",
+  "refresh": "30s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "description": "Application RED metrics, access failures, scrape reliability and IT-demo diagnostics. Values describe observed process counters. Serverless process replacement affects continuity. Scrape success is measured over recorded attempts.",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Application scrape health",
+      "type": "stat",
+      "description": "1 means the metrics endpoint was scraped successfully. Zero means a failed scrape.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"ticketpilot\",instance=~\"$application\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Successful scrapes (24h)",
+      "type": "stat",
+      "description": "Percentage of recorded scrape attempts that succeeded. Monitoring gaps are outside the denominator.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "100 * avg_over_time(up{job=\"ticketpilot\",instance=~\"$application\"}[24h])",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Recorded scrape attempts (24h)",
+      "type": "stat",
+      "description": "Number of actual observations supporting the scrape-success percentage.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "count_over_time(up{job=\"ticketpilot\",instance=~\"$application\"}[24h])",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Latest scrape sample age",
+      "type": "stat",
+      "description": "Elapsed time since the last stored scrape result. A missing series indicates no recent observations.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "time() - timestamp(up{job=\"ticketpilot\",instance=~\"$application\"})",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Observed HTTP requests (15m)",
+      "type": "stat",
+      "description": "Counter increases observed across sampled processes, including public pages and static assets. Five-minute samples limit granularity.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (increase(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m]))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "HTTP server-error ratio (15m)",
+      "type": "stat",
+      "description": "5xx responses divided by observed requests. No percentage is calculated without traffic.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "100 * ((sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\",status=~\"5..\"}[15m])) or (0 * sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m])))) / (sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m])) > 0))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Process changes observed (15m)",
+      "type": "stat",
+      "description": "Changes in sampled process start time. Serverless execution environments can be replaced or alternate.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "changes(process_start_time_seconds{job=\"ticketpilot\",instance=~\"$application\"}[15m])",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Scrape duration",
+      "type": "stat",
+      "description": "Time spent fetching and processing application metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "scrape_duration_seconds{job=\"ticketpilot\",instance=~\"$application\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "HTTP request rate",
+      "type": "timeseries",
+      "description": "Observed sampled-process request counter rate over 15 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m]))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "HTTP responses by status",
+      "type": "timeseries",
+      "description": "Response status mix. Authentication rejections and version conflicts have separate panels.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance,status) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m]))",
+          "legendFormat": "{{instance}} / {{status}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "HTTP latency percentiles",
+      "type": "timeseries",
+      "description": "Histogram estimates of server-side latency. Low request counts make p99 especially imprecise.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (instance,le) (rate(ticketpilot_http_request_duration_seconds_bucket{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "p50 / {{instance}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (instance,le) (rate(ticketpilot_http_request_duration_seconds_bucket{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "p95 / {{instance}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (instance,le) (rate(ticketpilot_http_request_duration_seconds_bucket{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "p99 / {{instance}}",
+          "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Slow-response share above 500 ms",
+      "type": "timeseries",
+      "description": "Observed histogram share exceeding 500 ms, computed only with measured requests.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "100 * (1 - sum by (instance) (rate(ticketpilot_http_request_duration_seconds_bucket{job=\"ticketpilot\",instance=~\"$application\",le=\"0.5\"}[15m])) / (sum by (instance) (rate(ticketpilot_http_request_duration_seconds_count{job=\"ticketpilot\",instance=~\"$application\"}[15m])) > 0))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Busiest routes",
+      "type": "timeseries",
+      "description": "Top ten templated routes across selected endpoints. Route labels exclude tenant IDs and tracking keys.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "topk(10, sum by (instance,route) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "{{route}} / {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "p95 latency by route",
+      "type": "timeseries",
+      "description": "Histogram p95 for each templated route. These timings exclude client-network travel.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (instance,route,le) (rate(ticketpilot_http_request_duration_seconds_bucket{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "{{route}} / {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Authentication and authorization rejections",
+      "type": "timeseries",
+      "description": "401/403 HTTP responses across the app. These statuses can include normal anonymous-access checks.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "(sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\",status=~\"401|403\"}[15m]))) or (0 * sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Rate-limited requests",
+      "type": "timeseries",
+      "description": "429 responses observed by application instrumentation. Platform-level throttles need native cloud metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "(sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\",status=\"429\"}[15m]))) or (0 * sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "Conflicting updates",
+      "type": "timeseries",
+      "description": "409 responses, including optimistic-concurrency rejections.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "(sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\",status=\"409\"}[15m]))) or (0 * sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"$application\"}[15m])))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "Scraped metric samples",
+      "type": "timeseries",
+      "description": "Samples received and retained after relabeling for the application endpoint.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "scrape_samples_scraped{job=\"ticketpilot\",instance=~\"$application\"}",
+          "legendFormat": "received / {{instance}}",
+          "refId": "A"
+        },
+        {
+          "expr": "scrape_samples_post_metric_relabeling{job=\"ticketpilot\",instance=~\"$application\"}",
+          "legendFormat": "retained / {{instance}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "IT demo answer modes",
+      "type": "timeseries",
+      "description": "IT demonstration answers by retrieval/generation/fallback mode. Apartment guidance follows a separate workflow.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance,mode) (rate(ticketpilot_answers_total{job=\"ticketpilot\",instance=~\"$application\"}[15m]))",
+          "legendFormat": "{{mode}} / {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "AI provider attempts",
+      "type": "timeseries",
+      "description": "Explicit generation attempts by outcome. Disabled or unused generation produces no provider-attempt series.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance,outcome) (rate(ticketpilot_llm_calls_total{job=\"ticketpilot\",instance=~\"$application\"}[15m]))",
+          "legendFormat": "{{outcome}} / {{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "Mean retrieved sources",
+      "type": "timeseries",
+      "description": "Mean article count for observed retrieval requests.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(ticketpilot_retrieved_sources_sum{job=\"ticketpilot\",instance=~\"$application\"}[15m])) / (sum by (instance) (rate(ticketpilot_retrieved_sources_count{job=\"ticketpilot\",instance=~\"$application\"}[15m])) > 0)",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "Mean AI provider latency",
+      "type": "timeseries",
+      "description": "Mean duration of explicitly requested provider calls, only when attempts are observed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ticketpilot-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(ticketpilot_llm_duration_seconds_sum{job=\"ticketpilot\",instance=~\"$application\"}[15m])) / (sum by (instance) (rate(ticketpilot_llm_duration_seconds_count{job=\"ticketpilot\",instance=~\"$application\"}[15m])) > 0)",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "Awaiting observations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "application",
+        "label": "Application endpoint",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "ticketpilot-prometheus"
+        },
+        "query": "label_values(up{job=\"ticketpilot\"}, instance)",
+        "definition": "label_values(up{job=\"ticketpilot\"}, instance)",
+        "refresh": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "options": []
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Monitoring health",
+      "type": "link",
+      "url": "/d/ticketpilot-monitoring-health",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "CPU and memory",
+      "type": "link",
+      "url": "/d/ticketpilot-resources",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import os
 LEGACY_COLLECTION = "ticketpilot_tickets"
 APARTMENT_COLLECTION = "ticketpilot_apartment_tickets"
 SETTINGS_COLLECTION = "ticketpilot_apartment_settings"
+RENT_COLLECTION = "ticketpilot_apartment_rent"
 
 
 class Conflict(Exception):
@@ -71,6 +72,8 @@ def legacy_delete(record_id: str) -> bool:
 
 
 def _apartment_collection(record_id: str) -> str:
+    if record_id.startswith("rent_"):
+        return RENT_COLLECTION
     return SETTINGS_COLLECTION if record_id == "apartment_notice" else APARTMENT_COLLECTION
 
 

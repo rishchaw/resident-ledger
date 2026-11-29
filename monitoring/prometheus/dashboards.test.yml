@@ -1,0 +1,45 @@
+{
+  "rule_files": [],
+  "evaluation_interval": "5m",
+  "tests": [
+    {
+      "interval": "5m",
+      "input_series": [
+        {
+          "series": "ticketpilot_http_requests_total{job=\"ticketpilot\",instance=\"aws-test\",status=\"200\"}",
+          "values": "0 9 18 27"
+        },
+        {
+          "series": "ticketpilot_http_requests_total{job=\"ticketpilot\",instance=\"aws-test\",status=\"500\"}",
+          "values": "0 1 2 3"
+        },
+        {
+          "series": "ticketpilot_http_requests_total{job=\"ticketpilot\",instance=\"gcp-idle\",status=\"200\"}",
+          "values": "0 0 0 0"
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "100 * ((sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"aws-test\",status=~\"5..\"}[15m])) or (0 * sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"aws-test\"}[15m])))) / (sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"aws-test\"}[15m])) > 0))",
+          "eval_time": "15m",
+          "exp_samples": [
+            {
+              "labels": "{instance=\"aws-test\"}",
+              "value": 10
+            }
+          ]
+        },
+        {
+          "expr": "100 * ((sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"gcp-idle\",status=~\"5..\"}[15m])) or (0 * sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"gcp-idle\"}[15m])))) / (sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"gcp-idle\"}[15m])) > 0))",
+          "eval_time": "15m",
+          "exp_samples": []
+        },
+        {
+          "expr": "100 * ((sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"missing-target\",status=~\"5..\"}[15m])) or (0 * sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"missing-target\"}[15m])))) / (sum by (instance) (rate(ticketpilot_http_requests_total{job=\"ticketpilot\",instance=~\"missing-target\"}[15m])) > 0))",
+          "eval_time": "15m",
+          "exp_samples": []
+        }
+      ]
+    }
+  ]
+}

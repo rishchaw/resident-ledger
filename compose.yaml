@@ -28,6 +28,7 @@ services:
     volumes:
       - ${PROMETHEUS_CONFIG:-./monitoring/prometheus/local.yml}:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./monitoring/prometheus/self.yml:/etc/prometheus/self.yml:ro
       - ./.secrets/metrics-token:/run/secrets/metrics-token:ro
       - prometheus:/prometheus
     restart: unless-stopped
@@ -35,6 +36,7 @@ services:
     image: grafana/grafana:12.1.0
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Run scripts/setup_local.py first}
+      GF_METRICS_ENABLED: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
     ports: ["127.0.0.1:3000:3000"]

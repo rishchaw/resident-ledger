@@ -123,6 +123,7 @@ jobs:
             .tools/apartment-browser-validation.json
             .tools/apartment-tenant-mobile.png
             .tools/apartment-manager-desktop.png
+            .tools/apartment-rent-tracker.png
 
   containers:
     name: Docker, monitoring and Lambda runtime
@@ -179,6 +180,9 @@ jobs:
           docker run --rm --entrypoint /bin/promtool \
             -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
             prom/prometheus:v3.14.0 check rules /etc/prometheus/alerts.yml
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$GITHUB_WORKSPACE/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.14.0 test rules /etc/prometheus/resources.test.yml /etc/prometheus/dashboards.test.yml /etc/prometheus/observability.test.yml
       - name: Build and validate the local app and monitoring
         run: |
           docker compose --profile local up --build -d

@@ -134,6 +134,19 @@ def test_gcp_old_image_start_failure_explains_prepare_without_performing_it(proj
     assert any("Prepare" in line for line in output)
 
 
+@pytest.mark.parametrize("error", [
+    "Another cloud action holds cloud-dispatch.lock; inspect a stale lock before removing it",
+    "GCP control-plane read unavailable",
+    "python.exe exited 1; inspect private .tools/cloud-last-command-error.log before retrying",
+])
+def test_failed_gcp_start_preserves_error_without_unrelated_prepare_hint(project, error):
+    controller, runner, _, _, output = make(project, results=[result(1, error=error)])
+    assert control.main(["gcp", "start"], controller) == 1
+    assert len(runner.calls) == 1
+    assert error in output
+    assert not any("Prepare" in line for line in output)
+
+
 def test_gcp_prepare_is_explicit_leaves_paused_and_provisions_separately(project):
     record(project)
     c,runner,opened,started,_=make(project)

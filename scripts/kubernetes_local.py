@@ -37,6 +37,10 @@ TEMPLATES = ("kind.yaml", "namespace.yaml", "app-state.yaml", "app.yaml", "prome
 CONFIG_FILES = {
     "prometheus.yml": "monitoring/prometheus/local.yml",
     "alerts.yml": "monitoring/prometheus/alerts.yml",
+    "self.yml": "monitoring/prometheus/self.yml",
+    "resources.json": "monitoring/grafana/dashboards/resources.json",
+    "service-health.json": "monitoring/grafana/dashboards/service-health.json",
+    "monitoring-health.json": "monitoring/grafana/dashboards/monitoring-health.json",
     "grafana-datasource.yml": "monitoring/grafana/provisioning/datasources/prometheus.yml",
     "grafana-provider.yml": "monitoring/grafana/provisioning/dashboards/default.yml",
     "apartments.json": "monitoring/grafana/dashboards/apartments.json",

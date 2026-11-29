@@ -16,7 +16,11 @@ Each environment has its own eight-account registry, data and deployment configu
 
 Statuses are received, acknowledged, scheduled, in progress, waiting for tenant and resolved. Priority starts from the category and urgent flag and remains manager-reviewed. Scheduling, billing decisions and renewal approval are handled by management.
 
-The cloud configuration uses manual manager refresh and a twenty-record recent queue. Queue counts describe those returned records. Notifications through Messenger, SMS or email remain outside the current release.
+The cloud configuration uses manual manager refresh and a twenty-record recent queue. Queue counts describe those returned records. The concern workflow keeps its updates in the portal. The private [rent tracker](RENT_TRACKER.md) can send scheduled rent and lease reminders to the manager.
+
+## Rent and lease tracking
+
+The manager dashboard provides a private ledger for each unit's agreed rent, contract start/end and monthly due dates. Management records full or partial payments received outside the app and reviews paid, due and overdue installments. Renewals use separate non-overlapping contracts. Configurable SMTP digests remind the manager about rent and lease milestones after mailbox and scheduler setup. [Rent and lease guide](RENT_TRACKER.md)
 
 ## Accounts, sessions and privacy
 

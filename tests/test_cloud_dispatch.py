@@ -183,8 +183,9 @@ def test_gcp_status_reads_control_plane_without_pausing_or_resuming(monkeypatch,
     assert runner.calls == []
 
 
-def test_monitor_start_uses_only_local_services_and_300_second_secret_file_scrape(monkeypatch, tmp_path):
-    save(tmp_path, "aws", paused=False)
+@pytest.mark.parametrize("provider", ["aws", "gcp"])
+def test_monitor_start_uses_only_local_services_and_300_second_secret_file_scrape(monkeypatch, tmp_path, provider):
+    save(tmp_path, provider, paused=False)
     token = "fictional-metrics-token-" + "x" * 32
     env_text = "ADMIN_TOKEN=" + "a" * 32 + "\nMETRICS_TOKEN=" + token + "\nGRAFANA_ADMIN_PASSWORD=" + "g" * 32 + "\n"
     (tmp_path / ".env").write_text(env_text)
@@ -197,10 +198,11 @@ def test_monitor_start_uses_only_local_services_and_300_second_secret_file_scrap
         requests.append(request)
         return httpx.Response(200, text="ticketpilot_requests_total 1\n")
     mock_http(monkeypatch, handler)
-    report = cloud.monitor_start(runner, args("aws", "monitor-start"))
+    report = cloud.monitor_start(runner, args(provider, "monitor-start"))
     config_text = (tmp_path / "monitoring/prometheus/cloud.yml").read_text()
     config = json.loads(config_text)
     assert config["global"]["scrape_interval"] == "300s"
+    assert config["scrape_config_files"] == ["/etc/prometheus/self.yml"]
     assert config["scrape_configs"][0]["authorization"]["credentials_file"] == "/run/secrets/metrics-token"
     assert token not in config_text
     assert (tmp_path / ".secrets/metrics-token").read_text() == token

@@ -14,6 +14,7 @@ root = Path(__file__).resolve().parents[1]
 config = {
     "global": {"scrape_interval": "60s", "scrape_timeout": "25s"},
     "rule_files": ["/etc/prometheus/alerts.yml"],
+    "scrape_config_files": ["/etc/prometheus/self.yml"],
     "scrape_configs": [{
         "job_name": "ticketpilot", "scheme": "https", "metrics_path": "/metrics",
         "authorization": {"type": "Bearer", "credentials_file": "/run/secrets/metrics-token"},

@@ -6,6 +6,7 @@ TicketPilot shares its application workflow across local, AWS and GCP runtimes. 
 | --- | --- | --- |
 | Tenant and manager application | `ticketpilot/api.py`, `apartments.py`, `tenant_auth.py`, `static/tenant-login.*` and `static/apartments.*` | Login, session validation, unit-scoped concerns, private tracking, replies, notices and manager updates |
 | Persistence | `apartment_store.py`, `tenant_auth_store.py`, `storage.py`, `firestore_store.py` | SQLite, DynamoDB or Firestore selected by `STORAGE_MODE`, with durable identity/session records and expected-version writes |
+| Rent and lease tracker | `ticketpilot/rent.py`, manager dashboard, `scripts/send_rent_reminders.py` | Private rates, contract terms, monthly dues, payment history and manager reminder digests |
 | Account administration | `tenant_accounts.py`, `scripts/manage_tenants.py` | Explicit provisioning, resets and revocation bound to the selected backend |
 | AWS runtime | `Dockerfile.lambda` → `lambda_handler.py` → Mangum → FastAPI | Lambda HTTP-event adaptation and SSM-backed runtime configuration through `aws_secrets.py` |
 | GCP and local HTTP runtime | `Dockerfile.gcp` or `Dockerfile` → Uvicorn → `ticketpilot.api:app` | Shared HTTP application, with the Firestore SDK installed in the GCP image |

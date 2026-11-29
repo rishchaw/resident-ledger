@@ -200,9 +200,11 @@ def seed_examples(x_admin_token: str | None = Header(default=None)):
 
 
 # Apartment portal; original support demo stays available at /demo.
+from ticketpilot.rent import router as rent_router
 from ticketpilot.apartments import router as apartment_router
 app.include_router(apartment_router)
 app.include_router(tenant_auth_router)
+app.include_router(rent_router)
 
 
 @app.get("/tenant", include_in_schema=False)

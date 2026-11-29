@@ -340,6 +340,7 @@ def monitor_start(runner, args):
     # JSON is valid YAML. Values contain only a hostname and a file reference.
     config = {"global": {"scrape_interval": "300s", "scrape_timeout": "25s"},
               "rule_files": ["/etc/prometheus/alerts.yml"],
+              "scrape_config_files": ["/etc/prometheus/self.yml"],
               "scrape_configs": [{"job_name": "ticketpilot", "scheme": "https", "metrics_path": "/metrics",
                   "authorization": {"type": "Bearer", "credentials_file": "/run/secrets/metrics-token"},
                   "static_configs": [{"targets": [urlparse(url).hostname + ":443"]}]}]}
