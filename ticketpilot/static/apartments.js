@@ -2,9 +2,9 @@
 const $=id=>document.getElementById(id);
 const words = {
     tenantCare: ["Tenant care", "Para sa mga tenant"],
-    eyebrow: ["YOUR HOME, TAKEN CARE OF", "PARA SA INYONG TAHANAN"],
-    headline: ["A concern? Let’s get it sorted.", "May concern? Ipaalam sa amin."],
-    intro: ["Report a problem, keep your reference, and follow updates in one place.", "Mag-report ng concern, i-save ang reference, at tingnan ang mga update dito."],
+    headline: ["Tenant portal", "Tenant portal"],
+    intro: ["Send a concern to management or check an existing report.", "Mag-report ng concern sa management o tingnan ang status ng na-report na concern."],
+    jumpToTracking: ["Track a concern", "I-check ang report"],
     noticeLabel: ["FROM BUILDING MANAGEMENT", "ABISO MULA SA MANAGEMENT"],
     newConcern: ["Report a concern", "Mag-report ng concern"],
     formIntro: ["Your concern is shared with building management.", "Makikita ng building management ang report ninyo."],
@@ -94,6 +94,10 @@ async function loadTracking(value){const u=new URL(value,location.origin);if(u.o
 function busy(form,fn){return async event=>{event.preventDefault();const button=form.querySelector("button[type=submit]");button.disabled=true;try{await fn();}catch(e){message(e.message,true)}finally{button.disabled=false}}}
 $("language").onchange=()=>{language=$("language").value;if(!isManager){try { localStorage.setItem(languageKey, language); } catch {}}translate();if(tenantSession){updateTenantIdentity();showNotice()}};$("category").onchange=showGuidance;
 $("concernForm").onsubmit=busy($("concernForm"),async()=>{if(!tenantSession?.tenant?.unit){signInAgain();return}const f=new FormData($("concernForm"));const result=await api("/concerns","POST",{unit:tenantSession.tenant.unit,category:f.get("category"),title:f.get("title"),description:f.get("description"),language,urgent:$("urgent").checked});trackingId=result.ticket.id;trackingKey=result.tracking_key;renderTenant(result.ticket);history.replaceState(null,"",trackingUrl());$("concernForm").reset();showGuidance();message(language==="fil"?"Na-save na ang report. I-save ang private tracking link para makita ang mga update mula sa management.":result.receipt+" Save your private tracking link.");$("trackingPanel").scrollIntoView({block:"start"})});
+$("jumpToTracking").onclick = () => {
+    $("existingConcern").scrollIntoView({block: "start"});
+    $("existingLink").focus({preventScroll: true});
+};
 $("openTrackingForm").onsubmit=busy($("openTrackingForm"),async()=>loadTracking($("existingLink").value.trim()));
 $("refreshTracking").onclick=()=>refreshTracked().catch(e=>message(e.message,true));
 $("copyTracking").onclick=async()=>{try{await navigator.clipboard.writeText(trackingUrl());message(language==="fil"?"Na-copy na ang private link. Huwag itong i-share sa group chat.":"Private link copied. Do not share it in the group chat.")}catch{$("trackingLink").select();message(text(["Select and copy the private link above.", "Piliin at i-copy ang private link sa itaas."]))}};
@@ -165,6 +169,7 @@ function closeRentTracker() {
     for (const id of ["rentUnit", "rentLease"]) $(id).replaceChildren();
     $("rentMessage").replaceChildren();
     $("rentTracker").hidden = true;
+    $("openRent").setAttribute("aria-expanded", "false");
 }
 
 function rentStatus(status, error = false) {
@@ -275,6 +280,9 @@ function showRentDetail(data) {
         cellValues.forEach(value => { row.insertCell().textContent = value; });
     }
     const scroll = node("div", undefined, "rent-table-scroll");
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", "Payment timeline");
     scroll.append(table);
     detailBox.append(scroll);
     const outstanding = data.timeline.filter(period => period.status !== "paid");
@@ -309,9 +317,14 @@ function openRentTerms(edit) {
 }
 
 $("openRent").onclick = () => {
-    if (!ownerToken || !$("rentTracker").hidden) return;
-    $("rentTracker").hidden = false;
-    rentAction(generation => refreshRentLeases("", "", generation));
+    if (!ownerToken) return;
+    if ($("rentTracker").hidden) {
+        $("rentTracker").hidden = false;
+        $("openRent").setAttribute("aria-expanded", "true");
+        rentAction(generation => refreshRentLeases("", "", generation));
+    }
+    $("rentTracker").scrollIntoView({block: "start"});
+    $("rentHeading").focus({preventScroll: true});
 };
 $("closeRent").onclick = () => { closeRentTracker(); $("openRent").focus(); };
 $("rentUnit").onchange = () => rentAction(generation => selectRentUnit("", generation));

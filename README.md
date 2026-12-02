@@ -26,7 +26,7 @@ Screenshots use fictional concerns, leases and payments from the isolated browse
 
 **Manager concern queue**
 
-<a href="docs/images/manager-dashboard.png"><img src="docs/images/manager-dashboard.png" width="840" alt="Manager concern queue with status, unit and category filters" /></a>
+<a href="docs/images/manager-dashboard.png"><img src="docs/images/manager-dashboard.png" width="840" alt="Manager dashboard with tool navigation, concern counts and queue filters" /></a>
 
 **Manager rent and lease tracker**
 
