@@ -38,6 +38,44 @@ Screenshots use fictional concerns, leases and payments from the isolated browse
 
 A shared FastAPI application implements the workflow and authorization rules. Environment-specific adapters supply persistence and cloud entry points.
 
+### AWS deployment
+
+```mermaid
+flowchart TB
+    Browser["Tenant or manager browser"] --> Endpoint
+    subgraph AWS["AWS Singapore · ap-southeast-1"]
+        Endpoint["Lambda Function URL"] --> App["Lambda container<br/>Mangum + FastAPI"]
+        App --> Store[("DynamoDB<br/>Concerns, sessions and rent records")]
+        App -->|"Execution role"| Secrets["SSM Parameter Store<br/>Runtime tokens"]
+        Registry["Amazon ECR"] -->|"Image digest"| App
+        App --> Logs["Amazon CloudWatch<br/>Logs and metrics"]
+    end
+    Deploy["Terraform<br/>Bootstrap and app"] -.-> App
+    Monitor["Local Prometheus + Grafana"] -.->|"Optional authenticated metrics scrape"| Endpoint
+```
+
+The Lambda execution role grants access to DynamoDB and the runtime parameters. [AWS architecture and rationale](docs/ARCHITECTURE_AWS.md)
+
+### GCP deployment
+
+```mermaid
+flowchart TB
+    Browser["Tenant or manager browser"] --> Endpoint
+    subgraph GCP["Google Cloud Singapore · asia-southeast1"]
+        Endpoint["Cloud Run HTTPS URL"] --> App["Cloud Run container<br/>Uvicorn + FastAPI"]
+        App --> Store[("Firestore<br/>Concerns, sessions and rent records")]
+        Secrets["Secret Manager<br/>Runtime tokens"] -->|"Attached service account"| App
+        Registry["Artifact Registry"] -->|"Image digest"| App
+        App --> Logs["Cloud Logging and Cloud Monitoring"]
+    end
+    Deploy["Terraform<br/>Bootstrap and app"] -.-> App
+    Monitor["Local Prometheus + Grafana"] -.->|"Optional authenticated metrics scrape"| Endpoint
+```
+
+The Cloud Run service account grants application access to Firestore and Secret Manager. [GCP architecture and rationale](docs/ARCHITECTURE_GCP.md)
+
+### Component comparison
+
 | Component | AWS | GCP | Local |
 | --- | --- | --- | --- |
 | Application runtime | Lambda container and Function URL | Cloud Run and Uvicorn | Docker Compose or kind |
@@ -48,7 +86,7 @@ A shared FastAPI application implements the workflow and authorization rules. En
 | Infrastructure | Separate Terraform bootstrap/application roots | Separate Terraform bootstrap/application roots | Compose and Kustomize |
 | Service telemetry | CloudWatch | Cloud Monitoring and Logging | Prometheus and Grafana |
 
-The cloud paths retain independent datasets and tenant inventories. A shared lifecycle command checks the other deployment before enabling a provider. Deployments promote validated images by immutable digest. [AWS architecture](docs/ARCHITECTURE_AWS.md) · [GCP architecture](docs/ARCHITECTURE_GCP.md) · [Design decisions](docs/CLOUD_PORTABILITY.md)
+AWS and GCP keep their own records and tenant accounts. The launcher checks that the other provider is paused before deploying or starting a service. Deployments promote validated images by immutable digest. The separate kind deployment runs locally and in CI. [Design decisions](docs/CLOUD_PORTABILITY.md)
 
 ## Engineering controls
 
