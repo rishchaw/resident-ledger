@@ -184,3 +184,61 @@ def delete(record_id, expected_version):
         raise
     except Exception as exc:
         raise Unavailable("Tenant authentication persistence is unavailable") from exc
+
+
+def save_registry_user(registry, next_registry, user, next_user):
+    """Atomically update the admission registry and a single account under both versions."""
+    values = []
+    for previous, replacement in ((registry, next_registry), (user, next_user)):
+        record_id = _identifier(previous["id"])
+        version = previous["version"]
+        if type(version) is not int or version < 1:
+            raise ValueError("Invalid authentication record version")
+        value = {**replacement, "id": record_id, "version": version + 1}
+        if "queue" in value or "created_at" in value or len(json.dumps(value).encode("utf-8")) > 32768:
+            raise ValueError("Invalid authentication record")
+        values.append(value)
+    if values[0]["id"] != "registry" or not values[1]["id"].startswith("user:"):
+        raise ValueError("Expected the tenant registry and one user")
+    try:
+        mode = storage.mode()
+        if mode == "sqlite":
+            with storage._sql() as conn:
+                _sql_schema(conn)
+                with conn:
+                    for value in values:
+                        changed = conn.execute("UPDATE tenant_auth_records SET payload=?, version=? WHERE id=? AND version=?",
+                            (json.dumps(value), value["version"], value["id"], value["version"] - 1)).rowcount
+                        if changed != 1:
+                            raise Conflict("Authentication record changed")
+        elif mode == "dynamodb":
+            table = _table()
+            client = table.meta.client
+            writes = [{"Put": {"TableName": table.name, "Item": {**value, "id": PREFIX + value["id"]},
+                       "ConditionExpression": "#v = :v", "ExpressionAttributeNames": {"#v": "version"},
+                       "ExpressionAttributeValues": {":v": value["version"] - 1}}} for value in values]
+            try:
+                client.transact_write_items(TransactItems=writes)
+            except client.exceptions.TransactionCanceledException as exc:
+                reasons = exc.response.get("CancellationReasons", [])
+                if any(reason.get("Code") in {"ConditionalCheckFailed", "TransactionConflict"} for reason in reasons):
+                    raise Conflict("Authentication record changed") from exc
+                raise
+        elif mode == "firestore":
+            from ticketpilot.firestore_store import _run_transaction
+            references = [_reference(value["id"]) for value in values]
+            def write(transaction):
+                for reference, value in zip(references, values):
+                    snapshot = reference.get(transaction=transaction)
+                    if not snapshot.exists or snapshot.to_dict().get("version") != value["version"] - 1:
+                        raise Conflict("Authentication record changed")
+                for reference, value in zip(references, values):
+                    transaction.set(reference, value)
+            _run_transaction(write)
+        else:
+            raise Unavailable("Tenant authentication persistence is disabled")
+    except (Conflict, Unavailable):
+        raise
+    except Exception as exc:
+        raise Unavailable("Tenant authentication persistence is unavailable") from exc
+    return values[1]

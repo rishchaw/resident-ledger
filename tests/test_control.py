@@ -92,9 +92,10 @@ def test_status_does_not_open_any_dashboard_or_change_state(project):
     assert opened==[] and started==[]
 
 
-def test_explicit_attestation_retry_only_follows_other_provider_auth_failure(project):
+@pytest.mark.parametrize("action", ["start", "redeploy"])
+def test_explicit_attestation_retry_only_follows_other_provider_auth_failure(project, action):
     c,runner,_,_,_=make(project,results=[result(1,error=control.OTHER_AUTH_FAILURE),result()])
-    assert control.main(["aws","start","--confirm-other-offline"],c)==0
+    assert control.main(["aws",action,"--confirm-other-offline"],c)==0
     assert len(runner.calls)==2
     first,second=runner.calls[0][0],runner.calls[1][0]
     assert "--confirm-other-offline" not in first
@@ -173,13 +174,14 @@ def test_failed_gcp_prepare_never_runs_account_provision_or_resume(project):
     assert len(runner.calls)==1
 
 
-@pytest.mark.parametrize("provider",["aws","gcp"])
-def test_update_is_separate_explicit_deploy_without_account_reset(project,provider):
-    c,runner,_,_,_=make(project)
-    assert control.main([provider,"update"],c)==0
-    command=runner.calls[0][0]
-    assert command[2:4]==[provider,"deploy"]
-    assert "--leave-paused" not in command and "reset" not in command and "provision" not in command
+@pytest.mark.parametrize("provider", ["aws", "gcp"])
+def test_removed_update_command_does_not_start_deployment(project, provider, capsys):
+    c, runner, *_ = make(project)
+    with pytest.raises(SystemExit) as error:
+        control.main([provider, "update"], c)
+    assert error.value.code == 2
+    assert "redeploy" in capsys.readouterr().err
+    assert runner.calls == []
 
 
 def test_browser_opens_only_selected_dashboard_and_never_embeds_credentials(project):
@@ -338,6 +340,7 @@ def test_redeploy_builds_without_resuming(project, provider):
     c, runner, *_ = make(project)
     assert control.main([provider, "redeploy"], c) == 0
     assert [call[0][2:4] for call in runner.calls] == [[provider, "deploy"]]
+    assert not {"--leave-paused", "reset", "provision"}.intersection(runner.calls[0][0])
 
 
 def test_monitoring_local_after_cloud_targets_local_config(project, monkeypatch):

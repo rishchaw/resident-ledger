@@ -10,6 +10,8 @@ locals {
   }
   runtime_env = {
     STORAGE_MODE              = "firestore"
+    DOCUMENT_BUCKET           = google_storage_bucket.documents.name
+    DOCUMENT_RAG_MODEL        = var.document_rag_model
     GOOGLE_CLOUD_PROJECT      = var.project_id
     FIRESTORE_DATABASE        = var.firestore_database_id
     LLM_PROVIDER              = "none"
@@ -131,6 +133,7 @@ resource "google_cloud_run_v2_service" "app" {
   }
   depends_on = [
     google_project_iam_member.firestore,
+    google_storage_bucket_iam_member.documents,
     google_secret_manager_secret_iam_member.runtime,
     google_firestore_database.tickets,
   ]

@@ -2,7 +2,7 @@
 
 The AWS deployment uses Lambda and DynamoDB in Singapore. Shared FastAPI routes serve tenant and manager interfaces, with native runtime, persistence, identity and infrastructure. [Operations](OPERATIONS_QUICKSTART.md) · [Code map](CODEBASE_USAGE.md)
 
-The authenticated image and eight-account DynamoDB registry have been deployed. The last recorded service state is paused. Local browser and Lambda-emulator acceptance passed. Hosted sign-in acceptance for this image remains pending. Exact digests and dated results are in [deployment status](DEPLOYMENT_STATUS.md).
+The eight-account registry lives in DynamoDB. The document worker has a separate execution role and schedule so it can enforce retention while the portal is paused. [Document operations](TENANT_DOCUMENTS.md) · [Deployment evidence](DEPLOYMENT_STATUS.md)
 
 ```mermaid
 flowchart TB
@@ -13,6 +13,8 @@ flowchart TB
         APP -->|"Cold-start token resolution"| SEC["SSM Standard SecureString"]
         ROLE["Scoped Lambda execution role"] -.-> APP
         ECR["ECR immutable image digest"] --> APP
+        APP --> VAULT[("Private S3: scans, OCR and per-unit catalogs")]
+        SCHEDULE["EventBridge"] --> WORKER["Private retention Lambda"] --> VAULT
         APP --> LOG["CloudWatch Logs: short retention"]
         APP -.-> MET["CloudWatch native Lambda metrics"]
         APP -.-> AI["Optional Bedrock: disabled"]

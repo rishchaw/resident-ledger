@@ -113,7 +113,7 @@ def _read(record_id):
         raise _unavailable() from None
 
 
-def _registry():
+def _registry_record():
     value = _read(REGISTRY_ID)
     if not value or value.get("kind") != "tenant_registry" or value.get("status") != "ready":
         raise _unavailable()
@@ -134,7 +134,25 @@ def _registry():
             raise _unavailable()
         usernames.add(username)
         identifiers.add(tenant_id)
-    return slots
+    aliases = value.get("login_names", {})
+    if not isinstance(aliases, dict) or not set(aliases).issubset(usernames):
+        raise _unavailable()
+    seen = set()
+    for name in aliases.values():
+        try:
+            if canonical_username(name) != name or name in usernames or name in seen:
+                raise _unavailable()
+        except ValueError:
+            raise _unavailable() from None
+        seen.add(name)
+    return value
+
+
+def _registry():
+    value = _registry_record()
+    aliases = value.get("login_names", {})
+    return [{**slot, "login_name": aliases.get(slot["username"], slot["username"])}
+            for slot in value["slots"]]
 
 
 def _registered_user(username, slots=None):
@@ -143,17 +161,41 @@ def _registered_user(username, slots=None):
     if slot is None:
         return None
     user = _read("user:" + username)
-    if not user or user.get("kind") != "tenant_user" or user.get("active") is not True:
+    if not user or user.get("kind") != "tenant_user" or user.get("active") is not True or user.get("departed"):
         return None
     if any(user.get(key) != slot[key] for key in ("username", "tenant_id", "unit")):
+        return None
+    if user.get("login_name", username) != slot.get("login_name", username):
         return None
     if type(user.get("credential_version")) is not int or user["credential_version"] < 1:
         return None
     return user
 
 
+def retire_tenant(unit, tenant_id):
+    """Permanently revoke one immutable occupant after their documents are archived."""
+    for _ in range(MAX_CAS_ATTEMPTS):
+        slot = next((row for row in _registry() if row["unit"] == unit and row["tenant_id"] == tenant_id), None)
+        if not slot:
+            raise HTTPException(409, "The occupancy changed. Refresh before continuing.")
+        user = _read("user:" + slot["username"])
+        if not user or any(user.get(key) != slot[key] for key in ("unit", "tenant_id", "username")):
+            raise HTTPException(409, "The occupancy changed. Refresh before continuing.")
+        if user.get("departed") is True and user["active"] is False:
+            return
+        try:
+            store.put_if_version(user["id"], {**user, "active": False, "departed": True,
+                                 "credential_version": user["credential_version"] + 1}, user["version"])
+            return
+        except store.Conflict:
+            continue
+        except store.Unavailable:
+            raise _unavailable() from None
+    raise HTTPException(409, "The occupancy changed. Refresh before continuing.")
+
+
 def _principal(user):
-    return {"id": user["tenant_id"], "username": user["username"], "unit": user["unit"]}
+    return {"id": user["tenant_id"], "username": user.get("login_name", user["username"]), "unit": user["unit"]}
 
 
 def _origin(request):
@@ -299,8 +341,10 @@ def login(item: LoginInput, request: Request, response: Response):
         username = canonical_username(item.username)
     except ValueError:
         username = None
-    _throttle(username, slots)
-    user = _registered_user(username, slots)
+    slot = next((entry for entry in slots if entry["login_name"] == username), None)
+    slot_name = slot["username"] if slot else None
+    _throttle(slot_name, slots)
+    user = _registered_user(slot_name, slots)
     password = item.password.get_secret_value()
     candidate = user.get("password_hash") if user else _DUMMY_HASH
     valid = verify_password(candidate, password)
@@ -351,6 +395,47 @@ def change_password(item: PasswordInput, request: Request, response: Response):
     value = {**user, "password_hash": encoded, "credential_version": user["credential_version"] + 1}
     try:
         saved = store.put_if_version("user:" + user["username"], value, user["version"])
+        store.delete(record_id, record["version"])
+    except store.Conflict:
+        raise HTTPException(409, "Account changed. Sign in again before retrying.") from None
+    except store.Unavailable:
+        raise _unavailable() from None
+    return _issue(saved, response)
+
+
+class UsernameInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    current_password: SecretStr
+    new_username: str
+
+
+@router.post("/username")
+def change_username(item: UsernameInput, request: Request, response: Response):
+    record_id, record, user = _session(request)
+    _csrf(request, record)
+    _throttle(user["username"], _registry())
+    if not verify_password(user["password_hash"], item.current_password.get_secret_value()):
+        raise HTTPException(401, "Current password is incorrect")
+    try:
+        name = canonical_username(item.new_username)
+    except ValueError:
+        raise HTTPException(400, "Use 3 to 64 letters, numbers, dots, hyphens or underscores. Start with a letter or number.") from None
+    slot_name = user["username"]
+    if name == user.get("login_name", slot_name):
+        raise HTTPException(400, "Choose a different username")
+    registry = _registry_record()
+    aliases = dict(registry.get("login_names", {}))
+    reserved = {slot["username"] for slot in registry["slots"]}
+    if (name in reserved and name != slot_name) or name in aliases.values():
+        raise HTTPException(409, "That username is unavailable")
+    if name == slot_name:
+        aliases.pop(slot_name, None)
+    else:
+        aliases[slot_name] = name
+    try:
+        saved = store.save_registry_user(registry, {**registry, "login_names": aliases}, user, {
+            **user, "login_name": name, "credential_version": user["credential_version"] + 1,
+        })
         store.delete(record_id, record["version"])
     except store.Conflict:
         raise HTTPException(409, "Account changed. Sign in again before retrying.") from None

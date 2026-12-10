@@ -1,9 +1,12 @@
-TICKETPILOT APARTMENTS - GCP DEPLOYMENT
+RESIDENT LEDGER - GCP DEPLOYMENT
 ====================================
 
 Run commands from the repository root containing TICKETPILOT.cmd.
 The GCP path deploys the shared FastAPI application to Cloud Run in Singapore
 (asia-southeast1), with Firestore persistence and native runtime identity.
+
+The document vault uses private Cloud Storage and a scheduled retention Cloud Run Job.
+See docs/TENANT_DOCUMENTS.md for uploads, searches and cleanup.
 
 Architecture and deployment details are in docs/ARCHITECTURE_GCP.md and
 docs/GCP_DEPLOYMENT.md. Verified images, checks and recorded service state are

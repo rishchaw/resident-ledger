@@ -22,7 +22,7 @@ The AWS deployment retains its validated authentication image and account regist
 
 ## Validation and release evidence
 
-The November 19 full local regression passed 453 tests. All five hosted CI jobs passed for source `af4ec96` in [run 44530000339](https://github.com/rishchaw/ticketpilot-apartments/actions/runs/44530000339). Later commits have their own CI results in the repository's Actions history. [Validation matrix](VALIDATION.md) · [CI workflow](CI_CD.md)
+The November 19 full local regression passed 453 tests. All five hosted CI jobs passed for source `af4ec96` in [run 44530000339](https://github.com/rishchaw/resident-ledger/actions/runs/44530000339). Later commits have their own CI results in the repository's Actions history. [Validation matrix](VALIDATION.md) · [CI workflow](CI_CD.md)
 
 The GCP public-endpoint baseline completed 60 measured requests with no measured failures. Warm-up policy, configuration, raw samples and measurement limits are recorded in [benchmarks](CLOUD_BENCHMARKS.md).
 

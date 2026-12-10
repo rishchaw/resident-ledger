@@ -303,3 +303,55 @@ def test_ignored_private_fixture_directories_are_supported(private_env, monkeypa
     path = source / folder / "fictional-tenant-accounts.json"
     assert accounts.generate(path, CSV)["created_file"] is True
     assert len(inventory(path)["accounts"]) == 8
+
+
+def test_turnover_requires_retirement_and_recovers_after_atomic_store_commit(private_env, monkeypatch):
+    accounts.provision(private_env, CSV)
+    before = inventory(private_env)
+    prior = before["accounts"][0]
+    browser = signed_in(before)
+    with pytest.raises(accounts.AccountError):
+        accounts.replace(private_env, prior["username"])
+    auth.retire_tenant(prior["unit"], prior["tenant_id"])
+    auth.retire_tenant(prior["unit"], prior["tenant_id"])
+    with pytest.raises(accounts.AccountError):
+        accounts.set_active(private_env, prior["username"], True)
+    assert browser.get("/api/tenant/session").status_code == 401
+    original = accounts._write_private
+    def interrupt(path, value, **kwargs):
+        if path == private_env:
+            raise OSError("fictional interruption after remote commit")
+        return original(path, value, **kwargs)
+    with monkeypatch.context() as scoped:
+        scoped.setattr(accounts, "_write_private", interrupt)
+        with pytest.raises(OSError):
+            accounts.replace(private_env, prior["username"])
+    assert private_env.read_bytes() == accounts._encoded(before)
+    assert accounts.replace(private_env, prior["username"])["replacement_complete"]
+    after = inventory(private_env)
+    new = after["accounts"][0]
+    assert before["accounts"][1:] == after["accounts"][1:]
+    assert new["unit"] == prior["unit"] and new["username"] == prior["username"]
+    assert new["tenant_id"] != prior["tenant_id"] and new["password"] != prior["password"]
+    assert signed_in(after).get("/api/tenant/session").json()["tenant"]["id"] == new["tenant_id"]
+    assert browser.get("/api/tenant/session").status_code == 401
+    assert browser.post("/api/tenant/login", json={"username": prior["username"], "password": prior["password"]},
+                        headers={"X-TicketPilot-Login": "1"}).status_code == 401
+    with pytest.raises(auth.HTTPException) as error:
+        auth.retire_tenant(prior["unit"], prior["tenant_id"])
+    assert error.value.status_code == 409
+    assert signed_in(after).get("/api/tenant/session").status_code == 200
+
+
+def test_operator_reset_after_name_change_restores_unit_username(private_env):
+    accounts.provision(private_env, CSV)
+    before = inventory(private_env)
+    prior = before["accounts"][0]
+    browser = signed_in(before)
+    session = browser.get("/api/tenant/session").json()
+    renamed = browser.post("/api/tenant/username", json={"current_password": prior["password"], "new_username": "fictional_new"},
+                           headers={"X-CSRF-Token": session["csrf_token"]})
+    assert renamed.json()["tenant"]["username"] == "fictional_new"
+    accounts.reset(private_env, prior["username"])
+    assert browser.get("/api/tenant/session").status_code == 401
+    assert signed_in(inventory(private_env)).get("/api/tenant/session").json()["tenant"] == session["tenant"]

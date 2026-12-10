@@ -291,3 +291,15 @@ def test_rent_ledger_does_not_enter_firestore_concern_query(firestore_client):
     assert result.status_code == 200
     assert lease["id"] not in result.text
     assert db.queries[-1][0] == firestore_store.APARTMENT_COLLECTION
+
+
+def test_firestore_registry_and_account_updates_are_atomic(firestore_client):
+    http, db = firestore_client
+    reg = tenant_auth_store.get("registry")
+    user = tenant_auth_store.get("user:unit-1")
+    changed = tenant_auth_store.save_registry_user(reg, {**reg, "marker": 1}, user, {**user, "marker": 1})
+    reg = tenant_auth_store.get("registry")
+    assert reg["marker"] == changed["marker"] == 1
+    with pytest.raises(tenant_auth_store.Conflict):
+        tenant_auth_store.save_registry_user(reg, {**reg, "marker": 2}, user, user)
+    assert tenant_auth_store.get("registry") == reg

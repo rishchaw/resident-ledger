@@ -14,6 +14,9 @@ flowchart TB
         APP -->|"Runtime token environment values"| SEC["Secret Manager versions"]
         SA["Attached scoped service account"] -.-> APP
         AR["Artifact Registry immutable digest"] --> APP
+        APP --> VAULT[("Private Cloud Storage: scans, OCR and per-unit catalogs")]
+        SCHEDULE["Cloud Scheduler"] --> WORKER["Private retention Cloud Run Job"] --> VAULT
+        APP -.-> GEN["Optional regional Vertex AI generation"]
         APP --> LOG["Cloud Logging"]
         APP -.-> MET["Cloud Monitoring native service metrics"]
         BUD["USD 10 gross-cost alert budget"]
@@ -51,7 +54,7 @@ Use regional Artifact Registry with digest deployment, retention of the deployed
 
 ## Pause and spending boundaries
 
-Terraform `paused=true` selects MANUAL scaling with zero instances. Resume sets `paused=false` and restores automatic min0/max1 scaling. Image deployments preserve the saved pause state. The URL, records, images, secrets, identity and budget are retained. Automatic idle scale-down keeps the service available to new requests.
+The pause control changes only the existing Cloud Run service’s scaling to manual zero and records `paused=true` for the next Terraform deployment. Resume restores automatic scaling. Image deployments preserve the saved pause state. The URL, records, images, secrets, identity and budget are retained. Automatic idle scale-down keeps the service available to new requests.
 
 Manual-zero lets in-flight requests finish and rejects new normal service-URL requests. Traffic-tag-only revisions need separate inspection before claiming every endpoint offline. A scaling-mode change does not require a new image revision. Keep state/generated variables and reconcile console changes. [Manual scaling](https://docs.cloud.google.com/run/docs/configuring/services/manual-scaling).
 

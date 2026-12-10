@@ -32,3 +32,4 @@ application_default_credentials.json
 # Local study guides and operator notes
 .local-notes/
 /docs/RESUME_STUDY_GUIDE.md
+*.ticketpilot-documents/

@@ -7,6 +7,8 @@ locals {
   # Cloud Resource Manager is needed for project-scoped runtime IAM bindings.
   apis = toset(concat([
     "run.googleapis.com",
+    "storage.googleapis.com",
+    "cloudscheduler.googleapis.com",
     "firestore.googleapis.com",
     "artifactregistry.googleapis.com",
     "secretmanager.googleapis.com",

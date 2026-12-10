@@ -59,7 +59,7 @@ def validate_inventory(value):
     for account in accounts:
         require(isinstance(account, dict), "Invalid private tenant account")
         require(isinstance(account.get("tenant_id"), str) and bool(re.fullmatch(r"[0-9a-f]{32}", account["tenant_id"])), "Invalid private tenant identity")
-        require(isinstance(account.get("username"), str) and bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{2,63}", account["username"])), "Invalid private tenant username")
+        require(isinstance(account.get("username"), str) and bool(re.fullmatch(r"[a-z0-9][a-z0-9_.-]{2,63}", account["username"])), "Invalid private tenant username")
         require(isinstance(account.get("unit"), str) and 1 <= len(account["unit"]) <= 40 and account["unit"] == account["unit"].strip(), "Invalid private tenant unit")
         require(isinstance(account.get("password"), str) and 15 <= len(account["password"]) <= 128, "Restore the private initial credentials or provide a current authorized inventory; validation never resets passwords")
     require(len({a["tenant_id"] for a in accounts}) == 8 and len({a["username"] for a in accounts}) == 8, "Private tenant identities/usernames must be distinct")

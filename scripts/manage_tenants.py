@@ -76,7 +76,7 @@ class PrivateArguments(argparse.ArgumentParser):
 def main(argv=None):
     parser = PrivateArguments(description=__doc__)
     parser.add_argument("provider", choices=("aws", "gcp"))
-    parser.add_argument("action", choices=("provision", "reset", "disable", "enable"))
+    parser.add_argument("action", choices=("provision", "reset", "disable", "enable", "replace"))
     parser.add_argument("--profile", default="ticketpilot")
     parser.add_argument("--project")
     parser.add_argument("--credentials-file", type=Path)

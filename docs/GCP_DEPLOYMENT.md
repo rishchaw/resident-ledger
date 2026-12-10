@@ -4,6 +4,8 @@ Use **GCP controls** or the shared CLI for explicit deployment and scaling opera
 
 The GCP path runs the same apartment application on Cloud Run in Singapore (`asia-southeast1`) with Firestore for durable records. The service can be intentionally paused while its URL and stored data are retained; check the latest deployment status before treating a retained URL as an available website. Terraform keeps GCP infrastructure separate from the existing AWS roots. See [deployment status](DEPLOYMENT_STATUS.md) for the image, runtime and acceptance results associated with a rollout.
 
+The vault uses private regional Cloud Storage and a scheduled cleanup job independent of the portal. [Tenant documents and retention](TENANT_DOCUMENTS.md)
+
 ## Shared lifecycle entry point
 
 For streamlined deployment, use `python scripts/cloud.py gcp deploy --project YOUR-GCP-PROJECT-ID` from the repository root. It builds `Dockerfile.gcp`, runs the pinned real Firestore emulator validation and promotes the same validated local image ID before native `all`. No separate prebuild is required by default. `--skip-build --local-image YOUR-LOCAL-IMAGE-TAG` explicitly reuses a prevalidated image and skips that local emulator check. Use the launcher for day-to-day changes. The native stages below explain what it calls internally. Calling them directly bypasses the central check that the other provider is offline.

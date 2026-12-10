@@ -198,8 +198,21 @@ def test_mobile_pages_and_original_demo_are_available(client):
         assert 'name="viewport"' in page.text
         assert page.headers["referrer-policy"] == "no-referrer"
         assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
-    assert client.get("/assets/apartments.js").status_code == 200
-    assert client.get("/assets/apartments.css").status_code == 200
+    for page_path, script in (
+        ("/tenant", "apartments.js"),
+        ("/manager", "apartments.js"),
+        ("/tenant/login", "tenant-login.js"),
+    ):
+        page = client.get(page_path)
+        assert page.headers["cache-control"] == "no-store"
+        for asset in ("apartments.css", script):
+            route = "/assets/" + asset
+            asset_response = client.get(route)
+            assert asset_response.status_code == 200
+            assert asset_response.headers["cache-control"] == "no-cache"
+            version = hashlib.sha256(asset_response.content).hexdigest()[:16]
+            assert f'{route}?v={version}"' in page.text
+            assert client.get(f"{route}?v={version}").content == asset_response.content
     assert "AI Playground" in client.get("/demo").text
 
 

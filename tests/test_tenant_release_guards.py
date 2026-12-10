@@ -108,15 +108,25 @@ def test_gcp_legacy_resume_is_refused_before_terraform_or_settings_change(gcp_lo
 @pytest.mark.parametrize("has_proof,paused", [(False, True), (True, True), (True, False)])
 def test_gcp_pause_does_not_require_proof_and_valid_resume_uses_only_public_smoke(gcp_local, monkeypatch, has_proof, paused):
     root, args = gcp_local
-    if has_proof:gcp_proof(root)
+    gcp_proof(root, release=int(has_proof))
+    record = root / ".tools/gcp-deployment.json"
+    record.write_text(json.dumps({**json.loads(record.read_text()), "url": "https://example.run.app"}))
     calls = []
-    monkeypatch.setattr(gcp, "plan_apply", lambda stage, values, **k: {"service_url": {"value": "https://example.run.app"}, "runtime_configuration": {"value": {"paused": paused}}})
+    cloud_calls = []
+    def cloud(*args, **kwargs):
+        cloud_calls.append(args[1:])
+        return {"metadata": {"name": "ticketpilot-apartments"}, "status": {"url": "https://example.run.app"},
+                "spec": {"template": {"spec": {"containers": [{"image": GCP_IMAGE}]}}}}
+    monkeypatch.setattr(gcp, "cloud", cloud)
+    monkeypatch.setattr(gcp, "plan_apply", lambda *args, **kwargs: pytest.fail("Scaling cannot apply a pending Terraform change"))
     monkeypatch.setattr(gcp, "verify_service_state", lambda *a: None)
     monkeypatch.setattr(gcp, "run", lambda command, **k: calls.append(command))
     gcp.change_pause_state(args, paused)
     report = json.loads((root / ".tools/gcp-deployment.json").read_text())
     assert report["tenant_auth_release"] == int(has_proof)
     assert report["paused"] is paused and report["image"] == GCP_IMAGE
+    assert cloud_calls[1][-1] == ("--scaling=0" if paused else "--scaling=auto")
+    assert gcp.app_settings(args)["paused"] is paused
     assert len(calls) == (0 if paused else 1)
     if calls:assert "smoke_cloud.py" in calls[0][1] and not any("credentials" in str(x) for x in calls[0])
 

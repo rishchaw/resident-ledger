@@ -123,6 +123,9 @@ def plan_apply(stage, values, *, scaling_only=False):
         "google_service_account", "google_project_iam_member",
         "google_secret_manager_secret_iam_member", "google_firestore_database",
         "google_cloud_run_v2_service", "google_cloud_run_v2_service_iam_member",
+        "google_storage_bucket", "google_storage_bucket_iam_member", "google_cloud_run_v2_job",
+        "google_cloud_run_v2_job_iam_member", "google_cloud_scheduler_job",
+        "google_project_iam_custom_role", "google_project_service",
     }
     for item in document.get("resource_changes", []):
         actions = item["change"]["actions"]
@@ -138,6 +141,12 @@ def plan_apply(stage, values, *, scaling_only=False):
             for field in ("template", "traffic", "ingress", "deletion_protection", "labels"):
                 if before.get(field) != after.get(field):
                     raise RuntimeError("Pause/resume cannot change service " + field + ".")
+        if item["type"] == "google_storage_bucket" and not (
+            after.get("uniform_bucket_level_access") is True and after.get("public_access_prevention") == "enforced"
+        ):
+            raise RuntimeError("Tenant storage must enforce uniform and private access.")
+        if item["type"] == "google_storage_bucket_iam_member" and after.get("member") in {"allUsers", "allAuthenticatedUsers"}:
+            raise RuntimeError("Tenant storage must have private IAM.")
         if item["type"] == "google_cloud_run_v2_service":
             template = after["template"][0]
             scaling = after["scaling"][0]
@@ -346,14 +355,23 @@ def change_pause_state(args, paused):
     proof = read_tenant_auth_release(args, values.get("image_uri"))
     if not paused and proof != 1:
         raise RuntimeError("Deploy and emulator-validate the tenant-login release before resuming; this exact image has no matching authentication proof.")
-    values["paused"] = paused
-    outputs = plan_apply("app", values, scaling_only=True)
-    url = outputs["service_url"]["value"]
-    verify_service_state(args, paused, url)
     record = TOOLS / "gcp-deployment.json"
     report = _private_report(record)
-    report.update(project=args.project, region=args.region, url=url, image=values["image_uri"], tenant_auth_release=proof)
-    report.update(outputs["runtime_configuration"]["value"])
+    service = cloud(args, "run", "services", "describe", "ticketpilot-apartments", "--region=" + args.region)
+    containers = service.get("spec", {}).get("template", {}).get("spec", {}).get("containers", [])
+    url = service.get("status", {}).get("url")
+    if (service.get("metadata", {}).get("name") != "ticketpilot-apartments" or len(containers) != 1
+            or containers[0].get("image") != values.get("image_uri") or not url or report.get("url") != url):
+        raise RuntimeError("Live Cloud Run service, image or URL differs from the recorded deployment.")
+    # Release-independent control: a pending image or vault migration must not prevent
+    # an operator from pausing the currently deployed revision or create new resources.
+    cloud(args, "run", "services", "update", "ticketpilot-apartments", "--region=" + args.region,
+          "--scaling=" + ("0" if paused else "auto"), json_result=False)
+    values["paused"] = paused
+    tfvars(ROOT / "infra/gcp/app", values)
+    verify_service_state(args, paused, url)
+    report.update(project=args.project, region=args.region, url=url, image=values["image_uri"],
+                  tenant_auth_release=proof, paused=paused)
     record.write_text(json.dumps(report, indent=2), encoding="utf-8")
     if not paused:
         run([sys.executable, "scripts/smoke_cloud.py", url, "--expected-storage=firestore"])

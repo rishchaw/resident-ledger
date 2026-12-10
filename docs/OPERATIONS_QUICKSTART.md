@@ -35,7 +35,7 @@ Check GCP status before switching. If it is serving, choose **GCP controls → S
 
 ## Redeploy after changing code
 
-1. Save the version you want to publish in this folder. The launcher builds local files. If you edited the code on GitHub instead, bring those changes into this checkout first. Keep your private `.env`, `.secrets`, `.tools` deployment records and Terraform state. Check the commit and its tests in [GitHub Actions](https://github.com/rishchaw/ticketpilot-apartments/actions/workflows/ci.yml).
+1. Save the version you want to publish in this folder. The launcher builds local files. If you edited the code on GitHub instead, bring those changes into this checkout first. Keep your private `.env`, `.secrets`, `.tools` deployment records and Terraform state. Check the commit and its tests in [GitHub Actions](https://github.com/rishchaw/resident-ledger/actions/workflows/ci.yml).
 2. Choose **Local Docker and Kubernetes → Open Docker Desktop**. Wait until the Linux engine is ready. Open **Check all service statuses (live)**. Stop the other provider if it is serving. Renew any required login in its provider menu.
 3. **For AWS**, choose **AWS controls → Redeploy current code**. **For GCP**, renew both Google sign-ins if needed and choose **GCP controls → Redeploy current code**. Run Prepare only for an initial tenant-login rollout with account provisioning.
 4. Wait for the action to finish. Docker builds and exercises the provider image. The scripts review and apply Terraform plans and select the new image by digest. Choosing Redeploy authorizes that operation. There is no second Apply button. A failing stage may follow a successful cloud change, so use **Check status** before retrying.

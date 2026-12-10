@@ -1,6 +1,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const words = {
+    myDocuments: ["My documents", "Mga dokumento ko"],
+    openDocs: ["Open documents", "Tingnan ang mga dokumento"],
     tenantCare: ["Tenant care", "Para sa mga tenant"],
     headline: ["Tenant portal", "Tenant portal"],
     intro: ["Send a concern to management or check an existing report.", "Mag-report ng concern sa management o tingnan ang status ng na-report na concern."],
@@ -37,6 +39,12 @@ const words = {
     reply: ["Add a reply", "Mag-reply"],
     reopen: ["The issue persists; reopen this concern.", "May problema pa. I-reopen ang concern na ito."],
     sendReply: ["Send reply", "Ipadala ang reply"],
+    signInSettings: ["Sign-in settings", "Mga setting sa pag-sign in"],
+    changeSetting: ["What would you like to change?", "Ano ang gusto ninyong palitan?"],
+    changeUsername: ["Change username", "Palitan ang username"],
+    newUsername: ["New username", "Bagong username"],
+    usernameHelp: ["Use 3 to 64 letters, numbers, dots, hyphens or underscores. Start with a letter or number.", "Gumamit ng 3 hanggang 64 character: letra, numero, tuldok, gitling, o underscore. Magsimula sa letra o numero."],
+    saveUsername: ["Save username", "I-save ang username"],
     changePassword: ["Change password", "Palitan ang password"],
     signOut: ["Sign out", "Mag-sign out"],
     currentPassword: ["Current password", "Kasalukuyang password"],
@@ -59,6 +67,9 @@ if (!isManager) {
 }
 const tenantErrors = {
     "Current password is incorrect": "Mali ang kasalukuyang password.",
+    "That username is unavailable": "Pumili ng ibang username. May gumagamit na nito.",
+    "Choose a different username": "Pumili ng ibang username.",
+    "Use 3 to 64 letters, numbers, dots, hyphens or underscores. Start with a letter or number.": words.usernameHelp[1],
     "Choose a different password": "Pumili ng ibang password.",
     "Use a password between 15 and 128 characters": "Gumamit ng password na may 15 hanggang 128 character.",
     "Account changed. Sign in again before retrying.": "May nabago sa account. Mag-sign in ulit bago subukan muli.",
@@ -103,13 +114,13 @@ $("refreshTracking").onclick=()=>refreshTracked().catch(e=>message(e.message,tru
 $("copyTracking").onclick=async()=>{try{await navigator.clipboard.writeText(trackingUrl());message(language==="fil"?"Na-copy na ang private link. Huwag itong i-share sa group chat.":"Private link copied. Do not share it in the group chat.")}catch{$("trackingLink").select();message(text(["Select and copy the private link above.", "Piliin at i-copy ang private link sa itaas."]))}};
 $("replyForm").onsubmit=busy($("replyForm"),async()=>{const result=await api("/concerns/"+trackingId+"/replies","POST",{version:tracked.version,message:$("replyText").value,reopen:$("reopen").checked},false,trackingKey);renderTenant(result);$("replyText").value="";message(language==="fil"?"Na-save ang reply.":"Reply saved.")});
 function queueRender(){const root=$("queueList");root.replaceChildren();const status=$("statusFilter").value,unit=$("unitFilter").value,category=$("categoryFilter").value;const rows=queueItems.filter(r=>(status==="all"||(status==="active"?r.status!=="resolved":r.status===status))&&(unit==="all"||r.unit===unit)&&(category==="all"||r.category===category));if(!rows.length)root.append(node("p","No concerns match these filters.","empty"));for(const r of rows){const row=node("div",undefined,"queue-row"),body=node("div");body.append(node("strong",r.title),node("p","Unit "+r.unit+" \u00b7 "+categoryLabel(r.category)+" \u00b7 "+r.reference),tag(statusLabel(r.status)),document.createTextNode(" "),tag(r.priority,r.priority==="urgent"),node("p",date(r.created_at),"fine"));const button=node("button","Review","secondary");button.onclick=()=>openManagerRecord(r.id).catch(e=>message(e.message,true));row.append(body,button);root.append(row)}}
-async function refreshQueue(){const q=await api("/manage/concerns","GET",undefined,true);queueItems=q.items;queueRender();$("queueScope").textContent=q.scope;$("lastChecked").textContent="Last checked "+date(new Date().toISOString())+" \u00b7 "+refreshDescription();const stats=$("managerStats");stats.replaceChildren();const active=q.items.filter(r=>r.status!=="resolved");for(const [label,value] of [["Unresolved",active.length],["Urgent / unresolved",active.filter(r=>r.priority==="urgent").length],["Awaiting acknowledgement",q.counts.received||0]]){const c=node("div",undefined,"stat");c.append(node("strong",String(value)),node("span",label));stats.append(c)}document.title=(active.length?"("+active.length+") ":"")+"TicketPilot | Manager";const shared=$("sharedIssues");shared.replaceChildren();for(const g of q.possible_shared_issues){const n=node("aside",undefined,"notice");n.append(node("strong",categoryLabel(g.category)+": reports from "+g.unit_count+" units"),node("p",g.note));shared.append(n)}}
+async function refreshQueue(){const q=await api("/manage/concerns","GET",undefined,true);queueItems=q.items;queueRender();$("queueScope").textContent=q.scope;$("lastChecked").textContent="Last checked "+date(new Date().toISOString())+" \u00b7 "+refreshDescription();const stats=$("managerStats");stats.replaceChildren();const active=q.items.filter(r=>r.status!=="resolved");for(const [label,value] of [["Unresolved",active.length],["Urgent / unresolved",active.filter(r=>r.priority==="urgent").length],["Awaiting acknowledgement",q.counts.received||0]]){const c=node("div",undefined,"stat");c.append(node("strong",String(value)),node("span",label));stats.append(c)}document.title=(active.length?"("+active.length+") ":"")+"Resident Ledger | Manager";const shared=$("sharedIssues");shared.replaceChildren();for(const g of q.possible_shared_issues){const n=node("aside",undefined,"notice");n.append(node("strong",categoryLabel(g.category)+": reports from "+g.unit_count+" units"),node("p",g.note));shared.append(n)}}
 function field(label,input){const l=node("label",label);input.setAttribute("aria-label",label);l.append(input);return l}
 function select(values,current){const n=node("select");n.append(...values.map(v=>option(v[0],v[1])));n.value=current;return n}
 async function openManagerRecord(id){selected=await api("/manage/concerns/"+id,"GET",undefined,true);const r=selected,root=$("managerDetail");root.hidden=false;root.replaceChildren(node("h2","Review concern"),details(r));addHistory(root,r.updates);const privateBox=node("div",undefined,"private");privateBox.append(node("h3","Private manager notes"));if(!r.internal_notes.length)privateBox.append(node("p","No private notes."));for(const note of r.internal_notes)privateBox.append(node("p",note.text,"description"),node("small",date(note.at)));root.append(privateBox);const form=node("form"),status=select(Object.keys(statusLabels).map(s=>[s,statusLabels[s][0]]),r.status),priority=select(["normal","high","urgent"].map(s=>[s,s]),r.priority),assigned=node("input"),update=node("textarea"),internal=node("textarea");assigned.maxLength=80;assigned.value=r.assigned_to;update.maxLength=1000;internal.maxLength=1000;form.append(field("Status",status),field("Priority (manager reviewed)",priority),field("Assigned to / responsible person",assigned),field("Update for this tenant",update),field("Private note (not visible to tenant)",internal));const button=node("button","Save changes");button.type="submit";const reload=node("button","Reload concern","secondary");reload.type="button";reload.onclick=()=>openManagerRecord(id).catch(e=>message(e.message,true));form.append(button,document.createTextNode(" "),reload);form.onsubmit=busy(form,async()=>{await api("/manage/concerns/"+id,"PATCH",{version:r.version,status:status.value,priority:priority.value,assigned_to:assigned.value,message:update.value,internal_note:internal.value},true);await refreshQueue();await openManagerRecord(id);message("Concern updated. Tenant-visible messages appear on the private tracking page.")});root.append(form);root.scrollIntoView({block:"start"})}
 async function loadManagerNotice(){const n=await api("/manage/notice","GET",undefined,true);noticeVersion=n.version;$("noticeHeading").value=n.title;$("noticeBody").value=n.message;$("noticeActive").checked=n.active}
 $("loginForm").onsubmit=busy($("loginForm"),async()=>{ownerToken=$("managerToken").value.trim();config=await api("/config","GET",undefined,true);applyConfig();await refreshQueue();await loadManagerNotice();$("managerToken").value="";$("managerContent").hidden=false;$("managerLogin").hidden=true;message("")});
-function lockManager(){closeRentTracker();clearInterval(refreshTimer);ownerToken="";queueItems=[];selected=null;$("queueList").replaceChildren();$("managerDetail").replaceChildren();$("managerDetail").hidden=true;$("managerStats").replaceChildren();$("sharedIssues").replaceChildren();$("noticeForm").reset();$("managerContent").hidden=true;$("managerLogin").hidden=false;document.title="TicketPilot | Manager";message("Manager dashboard locked.")}
+function lockManager(){document.dispatchEvent(new Event("close-vault"));closeRentTracker();clearInterval(refreshTimer);ownerToken="";queueItems=[];selected=null;$("queueList").replaceChildren();$("managerDetail").replaceChildren();$("managerDetail").hidden=true;$("managerStats").replaceChildren();$("sharedIssues").replaceChildren();$("noticeForm").reset();$("managerContent").hidden=true;$("managerLogin").hidden=false;document.title="Resident Ledger | Manager";message("Manager dashboard locked.")}
 $("lockManager").onclick=lockManager;
 $("refreshQueue").onclick=()=>refreshQueue().catch(e=>message(e.message,true));for(const id of ["statusFilter","unitFilter","categoryFilter"])$(id).onchange=queueRender;
 $("noticeForm").onsubmit=busy($("noticeForm"),async()=>{const n=await api("/manage/notice","PUT",{version:noticeVersion,title:$("noticeHeading").value,message:$("noticeBody").value,active:$("noticeActive").checked},true);noticeVersion=n.version;message("Building notice saved.")});
@@ -117,11 +128,39 @@ function applyConfig(){ $("buildingName").textContent=config.building_name;$("un
 async function start(){$("tenantView").hidden=true;$("managerView").hidden=!isManager;$("modeLink").href=isManager?"/tenant":"/manager";$("modeLink").textContent=isManager?"Tenant portal":"Manager";$("portalLink").value=new URL("/tenant",location.origin).href;if(isManager){translate();return}tenantSession=await tenantAuth("/session");if(!tenantSession?.tenant?.id||!tenantSession?.tenant?.unit||!tenantSession.csrf_token){signInAgain();return}config=await api("/config");applyConfig();$("tenantView").hidden=false;if(location.hash)await loadTracking(location.href)}
 async function tenantAuth(path,method="GET",body){const headers={};if(body!==undefined)headers["Content-Type"]="application/json";if(method!=="GET"&&method!=="HEAD"&&tenantSession?.csrf_token)headers["X-CSRF-Token"]=tenantSession.csrf_token;const r=await fetch("/api/tenant"+path,{method,headers,credentials:"same-origin",cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){if(r.status===401&&path==="/logout")return {};if(r.status===401&&path==="/session")signInAgain();let detail;try{detail=(await r.json()).detail}catch{detail="Request failed"}throw new Error(tenantError(detail, text(["Could not complete the request.", "Hindi natuloy ang request. Subukan ulit."])))}return r.status===204?{}:r.json()}
 function updateTenantIdentity(){const t=tenantSession?.tenant;$("tenantIdentity").textContent=t?(language==="fil"?"Naka-sign in: ":"Signed in: ")+t.username+" · Unit "+t.unit:""}
-function clearTenantData(){tracked=null;trackingId="";trackingKey="";$("trackingPanel").hidden=true;$("tenantDetail").replaceChildren();$("trackingLink").value="";$("trackingReference").textContent="";$("concernForm").reset();$("replyForm").reset();$("openTrackingForm").reset();$("tenantPasswordForm").reset();$("tenantPasswordPanel").hidden=true;$("buildingNotice").hidden=true;$("noticeTitle").textContent="";$("noticeMessage").textContent="";$("noticeTime").textContent="";history.replaceState(null,"","/tenant")}
+function clearTenantData(){document.dispatchEvent(new Event("close-vault"));tracked=null;trackingId="";trackingKey="";$("trackingPanel").hidden=true;$("tenantDetail").replaceChildren();$("trackingLink").value="";$("trackingReference").textContent="";$("concernForm").reset();$("replyForm").reset();$("openTrackingForm").reset();resetCredentialForms();$("tenantPasswordPanel").hidden=true;$("buildingNotice").hidden=true;$("noticeTitle").textContent="";$("noticeMessage").textContent="";$("noticeTime").textContent="";history.replaceState(null,"","/tenant")}
 function signInAgain(){const target=new URL("/tenant/login",location.origin);const p=new URLSearchParams(location.hash.slice(1));if(/^apt_[0-9a-f]{32}$/.test(p.get("ticket")||"")&&/^[A-Za-z0-9_-]{32,128}$/.test(p.get("key")||""))target.hash=new URLSearchParams({ticket:p.get("ticket"),key:p.get("key")}).toString();clearTenantData();tenantSession=null;$("tenantIdentity").textContent="";$("tenantView").hidden=true;location.replace(target.href)}
 $("tenantLogout").onclick=async()=>{const button=$("tenantLogout");button.disabled=true;try{await tenantAuth("/logout","POST");clearTenantData();tenantSession=null;$("tenantIdentity").textContent="";$("tenantView").hidden=true;location.replace(new URL("/tenant/login",location.origin).href)}catch(error){clearTenantData();message(language==="fil"?"Hindi makumpleto ang sign out. Subukan muli.":"Sign out could not be completed. Please try again.",true)}finally{button.disabled=false}};
-$("changePasswordToggle").onclick=()=>{const panel=$("tenantPasswordPanel");panel.hidden=!panel.hidden;if(panel.hidden)$("tenantPasswordForm").reset();else $("tenantCurrentPassword").focus()};
-$("cancelPasswordChange").onclick=()=>{$("tenantPasswordForm").reset();$("tenantPasswordPanel").hidden=true};
+function resetCredentialForms() {
+    $("tenantUsernameForm").reset();
+    $("tenantPasswordForm").reset();
+    $("tenantCredentialChoice").value = "password";
+    $("tenantUsernameForm").hidden = true;
+    $("tenantPasswordForm").hidden = false;
+}
+$("changePasswordToggle").onclick = () => {
+    const panel = $("tenantPasswordPanel");
+    resetCredentialForms();
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) $("tenantCredentialChoice").focus();
+};
+$("cancelPasswordChange").onclick = () => { resetCredentialForms(); $("tenantPasswordPanel").hidden = true; };
+$("tenantCredentialChoice").onchange = () => {
+    const username = $("tenantCredentialChoice").value === "username";
+    $("tenantPasswordForm").reset();
+    $("tenantUsernameForm").reset();
+    $("tenantPasswordForm").hidden = username;
+    $("tenantUsernameForm").hidden = !username;
+};
+$("tenantUsernameForm").onsubmit = busy($("tenantUsernameForm"), async () => {
+    tenantSession = await tenantAuth("/username", "POST", {
+        current_password: $("tenantUsernamePassword").value, new_username: $("tenantNewUsername").value,
+    });
+    resetCredentialForms();
+    $("tenantPasswordPanel").hidden = true;
+    updateTenantIdentity();
+    message(text(["Username changed. Use your new username next time you sign in.", "Napalitan na ang username. Gamitin ang bagong username sa susunod na pag-sign in."]));
+});
 $("tenantPasswordForm").onsubmit=busy($("tenantPasswordForm"),async()=>{if($("tenantNewPassword").value!==$("tenantRepeatPassword").value)throw new Error(language==="fil"?"Hindi magkapareho ang mga bagong password.":"The new passwords do not match.");const result=await tenantAuth("/password","POST",{current_password:$("tenantCurrentPassword").value,new_password:$("tenantNewPassword").value});tenantSession=result;$("tenantPasswordForm").reset();$("tenantPasswordPanel").hidden=true;updateTenantIdentity();message(language==="fil"?"Napalitan ang password. Naka-sign in pa rin kayo.":"Password changed. You are still signed in.")});
 start().catch(e=>message(e.message,true));
 function refreshDescription(){const seconds=config?.manager_refresh_seconds??30;return seconds===0?"manual refresh":"refreshes every "+seconds+" seconds while open"}

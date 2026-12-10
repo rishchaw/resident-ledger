@@ -4,7 +4,7 @@ The admission registry supports exactly eight approved tenant accounts. Each ide
 
 ## Accounts and delivery
 
-| Unit | Username |
+| Unit | Initial username |
 | --- | --- |
 | 1A | unit-1a |
 | 1B | unit-1b |
@@ -26,7 +26,7 @@ Tenant-chosen passwords are not copied back to the operator's local inventory. T
 1. Open `/tenant`. An unauthenticated visitor is redirected to `/tenant/login`; only the login form is public.
 2. Sign in with the assigned account. The portal shows its fixed unit; changing a request payload cannot submit for another unit.
 3. Submit a concern and retain its private tracking link. Reading or replying requires both the signed-in owning account and the matching link key. Another tenant cannot use a copied valid link to access it.
-4. Use **Change password** when desired. Passwords support 15 through 128 characters; spaces are preserved. The current password is required. A successful change rotates the current session and invalidates other sessions for that account.
+4. Open **Sign-in settings** to change your username or password. Confirm your current password. Usernames are case-insensitive and support 3 to 64 characters. Passwords support 15 to 128 characters, including spaces. A successful change signs out your other devices and refreshes this browser’s session. Your reports and documents stay with your tenant ID.
 5. Use **Sign out** on shared devices. The server revokes that session, and the page clears private concern content and the tracking fragment.
 
 The login page, static assets, `/health` and the separate `/demo` remain reachable for their intended purposes. They do not grant access to tenant configuration, building notices, concerns or replies. Manager APIs retain their separate owner access code; tenant cookies do not grant a manager role.
@@ -41,7 +41,11 @@ Existing AWS accounts survive Start, Stop and Redeploy. Sign in through the prov
 | Reset one AWS account after verifying the resident | `.\.venv\Scripts\python.exe scripts/manage_tenants.py aws reset --username unit-1a` |
 | Disable or re-enable that account | `.\.venv\Scripts\python.exe scripts/manage_tenants.py aws disable --username unit-1a` or the same command with `enable` |
 
-A state change bumps the credential version, so disabling and later re-enabling does not restore old sessions. These are alternative administrative operations; do not run them merely to test a real resident's access. Tenant turnover requires a reviewed replacement identity and record-assignment decision. Do not hand a departed resident's reset account to a new resident, because the immutable identity owns its historical concerns.
+A state change bumps the credential version, so disabling and later re-enabling does not restore old sessions. These are alternative administrative operations; do not run them merely to test a real resident's access. For a new occupant, mark the existing tenant as **Moved out** in the manager document panel first. This permanently closes the departing tenant’s login. Run the following command for the selected unit, substituting GCP for AWS when appropriate.
+
+    .\.venv\Scripts\python.exe scripts/manage_tenants.py aws replace --username unit-1a
+
+The command assigns a fresh tenant ID and random password and updates the private inventory. Share only that unit’s new credentials through your private delivery channel. The new tenant starts with their own documents and concerns. If the command is interrupted, rerun it with the same file and slot. Operator commands always use the original unit username in the table above. An operator password reset restores that username and sets a new password.
 
 ## Other environments
 

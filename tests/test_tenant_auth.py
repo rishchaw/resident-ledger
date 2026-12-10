@@ -275,3 +275,44 @@ def test_login_password_bounds_are_validated_without_reflecting_the_secret(close
     assert response.status_code == 422
     assert response.json() == {"detail": "Invalid tenant authentication request"}
     assert "x" * 20 not in response.text
+
+
+def test_sign_in_name_change_preserves_owner_and_rotates_all_sessions(closed_app):
+    first, second = client(closed_app), client(closed_app)
+    before = login(first).json()
+    login(second)
+    endpoint = "/api/tenant/username"
+    payload = {"current_password": PASSWORD, "new_username": " Fictional.Resident "}
+    assert first.post(endpoint, json=payload).status_code == 403
+    headers = {"X-CSRF-Token": before["csrf_token"]}
+    assert first.post(endpoint, json={**payload, "current_password": "wrong"}, headers=headers).status_code == 401
+    assert first.post(endpoint, json={**payload, "new_username": "unit-1b"}, headers=headers).status_code == 409
+    updated = first.post(endpoint, json=payload, headers=headers)
+    assert updated.status_code == 200
+    assert updated.json()["tenant"] == {**before["tenant"], "username": "fictional.resident"}
+    assert updated.json()["csrf_token"] != before["csrf_token"]
+    assert second.get("/protected").status_code == 401
+    assert login(client(closed_app)).status_code == 401
+    assert login(client(closed_app), username="FICTIONAL.RESIDENT").json()["tenant"] == updated.json()["tenant"]
+    assert len(store.get("registry")["slots"]) == 8
+    # A different slot cannot claim this alias, even with its own valid credentials.
+    other = client(closed_app)
+    csrf = login(other, username="unit-1b").json()["csrf_token"]
+    assert other.post(endpoint, json=payload, headers={"X-CSRF-Token": csrf}).status_code == 409
+    restored = first.post(endpoint, json={**payload, "new_username": "unit-1a"},
+                          headers={"X-CSRF-Token": updated.json()["csrf_token"]})
+    assert restored.json()["tenant"] == before["tenant"]
+    assert login(client(closed_app), username="fictional.resident").status_code == 401
+
+
+def test_registry_auth_change_conflict_fails_closed(closed_app, monkeypatch):
+    browser = client(closed_app)
+    before = login(browser).json()
+    def concurrent_change(*args):
+        raise store.Conflict()
+    monkeypatch.setattr(store, "save_registry_user", concurrent_change)
+    response = browser.post("/api/tenant/username", json={"current_password": PASSWORD, "new_username": "fictional.name"},
+                            headers={"X-CSRF-Token": before["csrf_token"]})
+    assert response.status_code == 409
+    assert browser.get("/protected").json() == before["tenant"]
+    assert login(client(closed_app), username="fictional.name").status_code == 401

@@ -89,3 +89,15 @@ def test_storage_failure_is_not_an_empty_directory(monkeypatch):
 def test_malformed_stored_auth_records_fail_closed(monkeypatch, value):
     monkeypatch.setattr(store, "_get", lambda _: value)
     with pytest.raises(store.Unavailable):store.get("registry")
+
+
+def test_registry_and_account_commit_or_rollback_together(backend):
+    registry = store.put_if_version("registry", {"kind": "tenant_registry"})
+    user = store.put_if_version("user:fictional", {"kind": "tenant_user"})
+    changed = store.save_registry_user(registry, {**registry, "marker": "one"}, user, {**user, "marker": "one"})
+    assert store.get("user:fictional") == changed
+    registry = store.get("registry")
+    assert registry["marker"] == "one"
+    with pytest.raises(store.Conflict):
+        store.save_registry_user(registry, {**registry, "marker": "two"}, user, user)
+    assert store.get("registry") == registry and store.get("user:fictional") == changed

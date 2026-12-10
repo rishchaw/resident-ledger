@@ -1,4 +1,4 @@
-name: TicketPilot CI
+name: Resident Ledger CI
 
 on:
   push:
@@ -89,6 +89,11 @@ jobs:
           PY
           printf 'checked_sha=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           printf 'report_name=ci-application-%s-%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Install OCR language data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr-eng tesseract-ocr-fil
+          echo "TESSDATA_PREFIX=$(dpkg -L tesseract-ocr-eng | sed -n 's|/eng.traineddata$||p')" >> "$GITHUB_ENV"
       - name: Run the complete test suite
         run: python -m pytest -q --junitxml=.tools/junit.xml
       - name: Record the legacy synthetic evaluation
@@ -97,6 +102,7 @@ jobs:
       - name: Check browser script syntax
         run: |
           node --check ticketpilot/static/apartments.js
+          node --check ticketpilot/static/documents.js
           node --check scripts/validate_apartment_browser.cjs
       - name: Install isolated browser-test tooling
         run: |

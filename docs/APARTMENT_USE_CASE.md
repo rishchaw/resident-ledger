@@ -1,6 +1,8 @@
-# Apartment concern management
+# Apartment resident services
 
-TicketPilot is designed for an eight-unit apartment building. Tenants report water interruptions, maintenance, electrical issues, billing questions and renewal requests through an English/Filipino mobile portal. Management reviews a shared queue with ownership, progress and private internal notes.
+Resident Ledger is designed for an eight-unit apartment building. Tenants report water interruptions, maintenance, electrical issues, billing questions and renewal requests through an English/Filipino mobile portal. Management reviews a shared queue with ownership, progress and private internal notes.
+
+Tenants and managers can upload lease records and other scans. Managers search their text, verify page citations, record move-outs and review upcoming rent or contract dates. [Document vault](TENANT_DOCUMENTS.md) · [Rent tracker and reminders](RENT_TRACKER.md)
 
 Each environment has its own eight-account registry, data and deployment configuration. [Tenant access](TENANT_ACCESS.md) describes onboarding and revocation. [Deployment status](DEPLOYMENT_STATUS.md) records cloud acceptance.
 

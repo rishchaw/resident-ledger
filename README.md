@@ -1,8 +1,10 @@
-# TicketPilot Apartments
+# Resident Ledger
 
-[![CI](https://github.com/rishchaw/ticketpilot-apartments/actions/workflows/ci.yml/badge.svg)](https://github.com/rishchaw/ticketpilot-apartments/actions/workflows/ci.yml)
+[![CI](https://github.com/rishchaw/resident-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/rishchaw/resident-ledger/actions/workflows/ci.yml)
 
-Tenant concern management designed for an eight-unit apartment building. Residents submit water, maintenance, billing and renewal concerns through a mobile-friendly English/Filipino portal. Management receives a structured queue with assignments, status updates, private notes and building-wide notices, alongside a private rent and lease tracker.
+Resident Ledger brings service requests, rent schedules, lease records and private tenant documents into one workspace for an eight-unit apartment building. Residents use a mobile-friendly English/Filipino portal. Management can follow up on repairs, track due dates and find the page of a scanned agreement that answers a question.
+
+The `TICKETPILOT.cmd` launcher, Python package and cloud resources retain their original identifiers so existing deployments can continue to use the same URLs, records and Terraform state.
 
 ## Application
 
@@ -11,9 +13,11 @@ Tenant concern management designed for an eight-unit apartment building. Residen
 - Manager-reviewed priority, assignments and tenant-visible updates, with separate internal notes.
 - Manager-only per-unit rent rates, contract dates and monthly payment timelines, including full and partial payments.
 - Configurable SMTP reminder digests for rent due dates, overdue balances and lease milestones.
+- Tenant and manager scan uploads with owner-scoped downloads, manager-controlled sharing, credential changes and occupant handover.
+- A manager-only document assistant retrieves cited pages across active and former tenancies. A retention worker removes expired scans and their search text. [Document vault guide](docs/TENANT_DOCUMENTS.md)
 - Versioned writes that reject conflicting updates and preserve concurrent changes.
 
-The rent tracker records payments received outside the application. Email reminders require private SMTP configuration and an enabled scheduler. Existing cloud deployments need an application-image rollout to receive the new tracker. [Rent and lease guide](docs/RENT_TRACKER.md)
+The rent tracker records payments received outside the application. Email reminders require private SMTP configuration and an enabled scheduler. [Rent and lease guide](docs/RENT_TRACKER.md)
 
 <details>
 <summary>View tenant and manager screens</summary>
@@ -34,6 +38,12 @@ Screenshots use fictional concerns, leases and payments from the isolated browse
 
 </details>
 
+## Video walkthrough
+
+[![Resident Ledger document assistant with a cited lease page](docs/images/resident-ledger-demo.png)](https://github.com/rishchaw/resident-ledger/releases/download/v2.1.0/resident-ledger-demo.mp4)
+
+The captioned demo uses a fictional building and shows tenant uploads, the manager queue, rent schedules, page citations and scan removal.
+
 ## Architecture
 
 A shared FastAPI application implements the workflow and authorization rules. Environment-specific adapters supply persistence and cloud entry points.
@@ -48,6 +58,9 @@ flowchart TB
         App --> Store[("DynamoDB<br/>Concerns, sessions and rent records")]
         App -->|"Execution role"| Secrets["SSM Parameter Store<br/>Runtime tokens"]
         Registry["Amazon ECR"] -->|"Image digest"| App
+        App -->|Private scans and OCR| Vault[("Private S3 bucket")]
+        Schedule["EventBridge daily schedule"] --> Worker["Retention Lambda"] --> Vault
+        App -.->|Optional cited summaries| Model["Regional Bedrock model"]
         App --> Logs["Amazon CloudWatch<br/>Logs and metrics"]
     end
     Deploy["Terraform<br/>Bootstrap and app"] -.-> App
@@ -66,6 +79,9 @@ flowchart TB
         App --> Store[("Firestore<br/>Concerns, sessions and rent records")]
         Secrets["Secret Manager<br/>Runtime tokens"] -->|"Attached service account"| App
         Registry["Artifact Registry"] -->|"Image digest"| App
+        App -->|Private scans and OCR| Vault[("Private Cloud Storage bucket")]
+        Schedule["Cloud Scheduler"] --> Worker["Retention Cloud Run Job"] --> Vault
+        App -.->|Optional cited summaries| Model["Regional Vertex AI model"]
         App --> Logs["Cloud Logging and Cloud Monitoring"]
     end
     Deploy["Terraform<br/>Bootstrap and app"] -.-> App
@@ -80,6 +96,7 @@ The Cloud Run service account grants application access to Firestore and Secret 
 | --- | --- | --- | --- |
 | Application runtime | Lambda container and Function URL | Cloud Run and Uvicorn | Docker Compose or kind |
 | Persistent records | DynamoDB | Firestore | SQLite |
+| Scans and searchable text | Private S3 + scheduled Lambda | Private Cloud Storage + scheduled Cloud Run Job | Encrypted local vault |
 | Runtime identity | IAM execution role | Attached service account | Local fixture configuration |
 | Secrets | SSM Parameter Store | Secret Manager | Ignored environment/secret files |
 | Images | ECR | Artifact Registry | Docker image store |
@@ -94,7 +111,7 @@ Tenant access combines Argon2id password verification, revocable server-side ses
 
 GitHub Actions validates the application/browser workflow, Docker/monitoring/Lambda runtime, the GCP container with a real Firestore emulator, local Kubernetes integration and Terraform configuration. Source exports filter credentials, generated state and local notes. [CI and release process](docs/CI_CD.md) · [Validation evidence](docs/VALIDATION.md)
 
-The latest recorded cloud acceptance includes a protected GCP tenant/manager workflow with independent Firestore persistence checks and cleanup of synthetic records. Both cloud deployments are retained in a paused state between sessions. [Deployment status](docs/DEPLOYMENT_STATUS.md)
+Dated deployment evidence and workload checks are recorded separately for AWS, GCP, Docker and kind. [Deployment status](docs/DEPLOYMENT_STATUS.md)
 
 ## Run locally
 
@@ -117,6 +134,7 @@ On Windows, `TICKETPILOT.cmd` provides explicit start, stop, status, redeploy an
 | Topic | Reference |
 | --- | --- |
 | Tenant and manager workflows | [Application behavior](docs/APARTMENT_USE_CASE.md) |
+| Scanned contracts, private uploads, search and retention | [Tenant document vault](docs/TENANT_DOCUMENTS.md) |
 | Rent rates, lease dates, payment history and email | [Rent and lease tracker](docs/RENT_TRACKER.md) |
 | Component entry points and storage adapters | [Codebase map](docs/CODEBASE_USAGE.md) |
 | Provider-specific deployment | [AWS](docs/aws/README.txt) · [GCP](docs/gcp/README.txt) |

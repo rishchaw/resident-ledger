@@ -86,7 +86,8 @@ def _generated_json(path: Path) -> bool:
 
 def is_source_file(path: Path, root: Path) -> bool:
     relative = path.relative_to(root)
-    if BLOCKED_DIRECTORIES.intersection(part.lower() for part in relative.parts) or path.is_symlink():
+    if (BLOCKED_DIRECTORIES.intersection(part.lower() for part in relative.parts)
+            or any(part.lower().endswith(".ticketpilot-documents") for part in relative.parts) or path.is_symlink()):
         return False
     name = path.name.lower()
     if name == "cloud.yml" or (name.startswith(".env") and name != ".env.example"):

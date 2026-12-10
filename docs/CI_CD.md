@@ -1,6 +1,6 @@
 # CI and release workflows
 
-GitHub Actions validates changes to `rishchaw/ticketpilot-apartments`. Cloud deployments use explicit provider operations through the [deployment controls](OPERATIONS_QUICKSTART.md). The repository contains a manual container release workflow and a separately gated AWS promotion workflow.
+GitHub Actions validates changes to `rishchaw/resident-ledger`. Cloud deployments use explicit provider operations through the [deployment controls](OPERATIONS_QUICKSTART.md). The repository contains a manual container release workflow and a separately gated AWS promotion workflow.
 
 ## Three workflows
 
@@ -16,15 +16,15 @@ Reports use allowlisted JSON/JUnit files and fictional screenshots. CI artifacts
 
 ## Use the existing repository
 
-Push or open a pull request to run CI, then inspect all five job results. The November 19 checkpoint passed in [run 44530000339](https://github.com/rishchaw/ticketpilot-apartments/actions/runs/44530000339) for source commit `af4ec96`.
+Push or open a pull request to run CI, then inspect all five job results. The November 19 checkpoint passed in [run 44530000339](https://github.com/rishchaw/resident-ledger/actions/runs/44530000339) for source commit `af4ec96`.
 
 Run **TicketPilot container release** from main for a tested release artifact. The manifest binds immutable digests to the repository, source commit and workflow run. Tags include commit/run identifiers, while promotion selects the recorded digest.
 
-The GHCR targets are `ghcr.io/rishchaw/ticketpilot-apartments` and `ghcr.io/rishchaw/ticketpilot-apartments-lambda`. Package visibility is configured separately from repository visibility. The release uses its scoped `GITHUB_TOKEN`.
+The GHCR targets are `ghcr.io/rishchaw/resident-ledger` and `ghcr.io/rishchaw/resident-ledger-lambda`. Package visibility is configured separately from repository visibility. The release uses its scoped `GITHUB_TOKEN`.
 
 ## Optional AWS promotion from GitHub
 
-The promotion workflow is implemented and remains disabled until its deployment identity and state backend are configured. Keep `AWS_DEPLOY_ENABLED` unset or false during setup. The local launcher supports the retained AWS deployment and paused-image updates.
+The promotion workflow is implemented and remains disabled until its deployment identity and state backend are configured. Keep `AWS_DEPLOY_ENABLED` unset or false during setup. The local launcher supports the retained AWS deployment and paused-image updates. Use it for the tenant document release. Its Terraform plan provisions the private vault and updates both the portal and retention worker to the same digest. The gated CI workflow remains limited to a portal-only image update and will reject a vault migration.
 
 1. Create a private S3 state bucket in Singapore with versioning, encryption and public-access blocking. Back up the existing application state.
 2. Create the ignored `infra/aws/backend.ci.tf` file.
@@ -47,7 +47,7 @@ The promotion workflow is implemented and remains disabled until its deployment 
    Verify that the migrated state includes `aws_lambda_function.app` and `aws_dynamodb_table.tickets`. The ECR bootstrap state remains separate. Existing infrastructure requires its matching state.
 
 4. Configure GitHub's OIDC provider and a dedicated deployment role. Scope permissions to the project ECR repository, Lambda/Terraform operations, S3 state/lock access and SSM parameter metadata. Runtime secret values remain outside CI.
-5. Create the GitHub environment `aws-demo` with deployment branches restricted to main. Bind the role trust to audience `sts.amazonaws.com` and exact subject `repo:rishchaw/ticketpilot-apartments:environment:aws-demo`.
+5. Create the GitHub environment `aws-demo` with deployment branches restricted to main. Bind the role trust to audience `sts.amazonaws.com` and exact subject `repo:rishchaw/resident-ledger:environment:aws-demo`.
 6. Set the deployment variables and enable the repository flag after state migration and identity checks succeed.
 
    | Variable | Value |

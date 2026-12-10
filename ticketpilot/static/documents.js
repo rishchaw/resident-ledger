@@ -1,0 +1,221 @@
+/* The dashboard owns the current session. Private files and chat stay out of browser storage. */
+(() => {
+    "use strict";
+    let view = 0;
+    let pending = new AbortController();
+    const root = $(isManager ? "managerDocuments" : "tenantDocuments");
+    const toggle = $(isManager ? "openManagerDocuments" : "openTenantDocuments");
+    const label = (en, fil) => (!isManager && language === "fil" ? fil : en);
+    const fileTypes = {pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg"};
+
+    function close() {
+        view++;
+        pending.abort();
+        pending = new AbortController();
+        root.replaceChildren();
+        root.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+    }
+    document.addEventListener("close-vault", close);
+
+    async function request(path, method = "GET", data, headers = {}, binary = false) {
+        const active = view;
+        if (isManager) headers["X-Admin-Token"] = ownerToken;
+        else if (method !== "GET") headers["X-CSRF-Token"] = tenantSession?.csrf_token || "";
+        const response = await fetch("/api/apartments/" + path, {
+            method, headers, body: data, signal: pending.signal, credentials: "same-origin",
+            cache: "no-store", redirect: "error", referrerPolicy: "no-referrer"
+        });
+        if (active !== view) throw new DOMException("Closed", "AbortError");
+        if (response.status === 401) {
+            if (isManager) lockManager(); else signInAgain();
+            throw new DOMException("Closed", "AbortError");
+        }
+        if (!response.ok) throw new Error((await response.json()).detail || "Request failed.");
+        const result = binary ? await response.blob() : response.status === 204 ? null : await response.json();
+        if (active !== view) throw new DOMException("Closed", "AbortError");
+        return result;
+    }
+
+    function button(title, action) {
+        const item = node("button", title, "secondary");
+        item.type = "button";
+        item.onclick = () => run(item, action);
+        return item;
+    }
+
+    async function run(item, action) {
+        const active = view;
+        item.disabled = true;
+        try {
+            await action();
+        } catch (error) {
+            if (active === view && error.name !== "AbortError") feedback(error.message);
+        } finally {
+            item.disabled = false;
+        }
+    }
+
+    function feedback(value) {
+        const target = root.querySelector("[role=status]");
+        if (target) target.textContent = value;
+    }
+
+    function field(title, input) {
+        const item = node("label", title);
+        input.setAttribute("aria-label", title);
+        item.append(input);
+        return item;
+    }
+
+    function json(path, data) {
+        return request(path, "POST", JSON.stringify(data), {"Content-Type": "application/json"});
+    }
+
+    const unitPath = unit => "manage/documents/unit/" + encodeURIComponent(unit);
+
+    async function download(doc) {
+        const path = isManager ? unitPath(doc.unit) + "/file/" + doc.id : "documents/" + doc.id;
+        const blob = await request(path, "GET", undefined, {}, true);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = doc.filename || doc.title;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function filePanel(box, documents, unit, occupancy, reload) {
+        box.append(node("h3", isManager ? "Files for Unit " + unit : label("Files", "Mga file")));
+        if (occupancy) {
+            const file = document.createElement("input");
+            file.type = "file";
+            file.accept = ".pdf,.jpeg,.jpg,.png";
+            const share = document.createElement("input");
+            share.type = "checkbox";
+            box.append(field(label("Choose a PDF, JPG or PNG, up to 3 MiB", "Pumili ng PDF, JPG o PNG, hanggang 3 MiB"), file));
+            if (isManager) box.append(field("Share this file with the current tenant", share));
+            box.append(button(label("Upload scan", "I-upload ang scan"), async () => {
+                const selected = file.files[0];
+                if (!selected) throw new Error(label("Choose a scan first.", "Pumili muna ng scan."));
+                const type = fileTypes[selected.name.split(".").pop().toLowerCase()];
+                if (!type || selected.size === 0 || selected.size > 3 * 1024 * 1024)
+                    throw new Error(label("Choose a PDF, JPG or PNG up to 3 MiB.", "Pumili ng PDF, JPG o PNG na hanggang 3 MiB."));
+                const path = isManager ? unitPath(unit) + "/" + encodeURIComponent(occupancy) + "/upload" : "documents";
+                feedback(label("Reading and indexing scan…", "Binabasa ang scan para mahanap ito sa search…"));
+                await request(path, "POST", selected, {"Content-Type": type, "X-Document-Name": encodeURIComponent(selected.name),
+                    "X-Share-With-Tenant": String(isManager && share.checked)});
+                await reload();
+                feedback(label("Document saved and searchable.", "Na-save na ang dokumento at makikita na ito sa search ng manager."));
+            }));
+        }
+        if (!documents.length) box.append(node("p", label("No documents on file.", "Wala pang dokumento.")));
+        for (const doc of documents) {
+            const row = node("div", undefined, "update");
+            row.append(node("strong", doc.filename));
+            const info = [doc.uploaded_by === "tenant" ? label("Uploaded by tenant", "Mula sa tenant") : label("Uploaded by management", "Mula sa management")];
+            if (doc.status === "moved_out") info.push("Moved out " + doc.moved_out_on);
+            if (isManager && doc.uploaded_by === "manager") info.push(doc.shared_with_tenant ? "Shared with tenant" : "Manager only");
+            row.append(node("p", info.join(" · ")), button(label("Download", "I-download"), () => download(doc)));
+            if (isManager || doc.uploaded_by === "tenant") {
+                row.append(button(label("Remove", "Alisin"), async () => {
+                    if (!window.confirm(label("Permanently remove this scan and its searchable text?", "Alisin nang permanente ang scan at kopya nito sa search?"))) return;
+                    const path = isManager ? unitPath(unit) + "/file/" + doc.id : "documents/" + doc.id;
+                    await request(path, "DELETE");
+                    await reload();
+                    feedback(label("Document removed.", "Naalis na ang dokumento."));
+                }));
+            }
+            box.append(row);
+        }
+    }
+
+    function chat(box, units, provider) {
+        box.append(node("h3", "Ask about tenant documents"));
+        const scope = document.createElement("select");
+        scope.append(option("", "All units"), ...units.map(u => option(u, "Unit " + u)));
+        const status = document.createElement("select");
+        status.append(option("all", "All tenancies"), option("active", "Current tenants"), option("moved_out", "Moved-out tenants"));
+        const question = document.createElement("textarea");
+        question.rows = 2;
+        question.maxLength = 500;
+        question.placeholder = "When does the lease for Unit 1A expire?";
+        const filters = node("div", undefined, "filters");
+        filters.append(field("Search units", scope), field("Tenancy status", status));
+        box.append(filters, field("Question", question));
+        const generate = document.createElement("input");
+        generate.type = "checkbox";
+        if (provider) box.append(field("Send the question and selected excerpts to " + provider + " for a cited summary", generate));
+        const answer = document.createElement("div");
+        answer.setAttribute("aria-live", "polite");
+        box.append(button("Ask", async () => {
+            answer.replaceChildren();
+            const result = await json("manage/documents/ask", {question: question.value.trim(), unit: scope.value || null,
+                status: status.value, generate: generate.checked});
+            if (result.mode !== "extractive") answer.append(node("p", result.answer));
+            if (result.generation_notice) answer.append(node("small", result.generation_notice));
+            for (const [index, source] of result.sources.entries()) {
+                const title = "[" + (index + 1) + "] " + source.title + " · Unit " + source.unit + " · p. " + source.page
+                    + (source.status === "moved_out" ? " · Moved out" : " · Current tenant");
+                const citation = node("div", undefined, "update");
+                citation.append(node("blockquote", source.quote), button(title, () => download(source)));
+                answer.append(citation);
+            }
+        }), answer);
+    }
+
+    async function open() {
+        close();
+        root.hidden = false;
+        toggle.setAttribute("aria-expanded", "true");
+        const heading = node(isManager ? "h2" : "h3", isManager ? "Tenant documents" : label("Document library", "Mga naka-save na dokumento"));
+        const notice = document.createElement("p");
+        notice.setAttribute("role", "status");
+        root.append(heading, button(label("Close", "Isara"), close), notice);
+        const library = document.createElement("section");
+        root.append(library);
+        if (!isManager) {
+            async function loadTenant() {
+                const data = await request("documents");
+                library.replaceChildren();
+                filePanel(library, data.documents, tenantSession.tenant.unit, true, loadTenant);
+            }
+            await loadTenant();
+            return;
+        }
+        const directory = await request("manage/documents");
+        const unit = document.createElement("select");
+        unit.id = "documentUnit";
+        unit.append(...directory.units.map(u => option(u, "Unit " + u)));
+        root.insertBefore(field("Tenant unit", unit), library);
+        const assistant = node("section", undefined, "document-search");
+        root.append(assistant);
+        let selection = 0;
+        async function loadManager() {
+            const n = ++selection;
+            const selected = unit.value;
+            library.replaceChildren();
+            assistant.replaceChildren();
+            const data = await request(unitPath(selected));
+            if (n !== selection) return;
+            const occupied = data.occupancies.find(o => o.occupancy_id === data.registered_id && o.status === "active");
+            filePanel(library, data.documents, selected, data.login_active && occupied?.occupancy_id, loadManager);
+            chat(assistant, directory.units, directory.generation);
+            if (data.login_active) {
+                const day = document.createElement("input");
+                day.type = "date";
+                library.append(field("Actual move-out date", day), button("Record move-out", async () => {
+                    if (!day.value) throw new Error("Choose the move-out date.");
+                    if (!window.confirm("End access for the current tenant of Unit " + selected + " and start document retention?")) return;
+                    await json(unitPath(selected) + "/" + encodeURIComponent(data.registered_id) + "/move-out", {moved_out_on: day.value});
+                    await loadManager();
+                    feedback("Move-out recorded. Former tenant files are now manager-only.");
+                }));
+            }
+        }
+        unit.onchange = () => run(unit, loadManager);
+        await loadManager();
+    }
+    toggle.onclick = () => root.hidden ? run(toggle, open) : close();
+    $("language").addEventListener("change", () => { if (!root.hidden) run(toggle, open); });
+})();

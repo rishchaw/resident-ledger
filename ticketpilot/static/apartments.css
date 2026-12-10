@@ -388,6 +388,12 @@ button:disabled { opacity: .6; cursor: default; }
 .rent-table th { position: sticky; top: 0; background: var(--saffron-soft); }
 .rent-table tbody tr:nth-child(even) { background: #f8f5ed; }
 #rentTracker h3 { margin-top: 16px; }
+.document-search { margin-top: 24px; padding: 20px; border: 1px solid var(--line); background: var(--surface); }
+.document-search blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--saffron); overflow-wrap: anywhere; }
+.document-search [aria-live] > * { margin-top: 12px; }
+#tenantDocuments, #managerDocuments section { margin-top: 16px; }
+#tenantDocuments .update button, #managerDocuments .update button { margin-right: 8px; }
+#managerDocuments [type="checkbox"] { width: auto; min-height: 0; margin-left: 8px; }
 
 .sr-only {
     position: absolute;

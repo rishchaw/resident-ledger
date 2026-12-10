@@ -104,6 +104,8 @@ resource "aws_lambda_function" "app" {
   environment {
     variables = {
       STORAGE_MODE              = "dynamodb"
+      DOCUMENT_BUCKET           = aws_s3_bucket.documents.id
+      DOCUMENT_RAG_MODEL        = var.document_rag_model
       DYNAMODB_TABLE            = aws_dynamodb_table.tickets.name
       ADMIN_TOKEN_PARAMETER     = "${local.parameter_prefix}/admin-token"
       METRICS_TOKEN_PARAMETER   = "${local.parameter_prefix}/metrics-token"
@@ -119,7 +121,7 @@ resource "aws_lambda_function" "app" {
       OMP_NUM_THREADS           = "1"
     }
   }
-  depends_on = [aws_iam_role_policy.runtime]
+  depends_on = [aws_iam_role_policy.runtime, aws_iam_role_policy.documents, aws_s3_bucket_policy.documents]
 }
 
 resource "aws_lambda_function_url" "app" {

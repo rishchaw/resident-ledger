@@ -1,6 +1,8 @@
 """TicketPilot AWS: classifier, retrieval, optional Bedrock, operations API."""
 from __future__ import annotations
 import csv
+from functools import lru_cache
+from hashlib import sha256
 import io
 import os
 import re
@@ -10,7 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, Response, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from ticketpilot.tenant_auth import router as tenant_auth_router, tenant_from_request
@@ -20,8 +22,8 @@ from ticketpilot.knowledge import index
 from ticketpilot.storage import Conflict, mode, upsert, recent, get, delete, summary
 from ticketpilot.observability import install_metrics, ANSWERS, RETRIEVAL
 
-app = FastAPI(title="TicketPilot AI — Support Operations", version="2.0.0",
-              description="Cloud-native helpdesk ML + retrieval + human-in-the-loop workflow")
+app = FastAPI(title="Resident Ledger", version="2.0.0",
+              description="Tenant services, lease tracking, private document search and support workflows")
 
 @app.exception_handler(Conflict)
 async def storage_conflict_handler(request, error):
@@ -199,34 +201,57 @@ def seed_examples(x_admin_token: str | None = Header(default=None)):
     return {"created": len(SAMPLE_TICKETS), "message": "Synthetic portfolio tickets created"}
 
 
+PORTAL_STATIC = ROOT / "ticketpilot" / "static"
+PORTAL_ASSETS = ("apartments.css", "apartments.js", "tenant-login.js", "documents.js")
+
+
+@lru_cache(maxsize=2)
+def portal_html(filename):
+    html = (PORTAL_STATIC / filename).read_text(encoding="utf-8")
+    # Fresh HTML references the assets from this deployment, even if the
+    # browser still holds a stylesheet from an older revision.
+    for asset in PORTAL_ASSETS:
+        url = f"/assets/{asset}"
+        if url in html:
+            version = sha256((PORTAL_STATIC / asset).read_bytes()).hexdigest()[:16]
+            html = html.replace(url, f"{url}?v={version}")
+    return html
+
+
+def portal_asset(filename, media_type):
+    return FileResponse(PORTAL_STATIC / filename, media_type=media_type, headers={"Cache-Control": "no-cache"})
+
+
 # Apartment portal; original support demo stays available at /demo.
+from ticketpilot.documents import router as document_router
 from ticketpilot.rent import router as rent_router
 from ticketpilot.apartments import router as apartment_router
 app.include_router(apartment_router)
 app.include_router(tenant_auth_router)
 app.include_router(rent_router)
+app.include_router(document_router)
 
 
 @app.get("/tenant", include_in_schema=False)
 def tenant_portal(request: Request):
     if tenant_from_request(request) is None:
         return RedirectResponse("/tenant/login", status_code=303)
-    return FileResponse(ROOT / "ticketpilot" / "static" / "apartments.html")
+    return HTMLResponse(portal_html("apartments.html"))
 
 
 @app.get("/tenant/login", include_in_schema=False)
 def tenant_login_page():
-    return FileResponse(ROOT / "ticketpilot" / "static" / "tenant-login.html")
+    return HTMLResponse(portal_html("tenant-login.html"))
 
 
 @app.get("/assets/tenant-login.js", include_in_schema=False)
 def tenant_login_script():
-    return FileResponse(ROOT / "ticketpilot" / "static" / "tenant-login.js", media_type="text/javascript")
+    return portal_asset("tenant-login.js", "text/javascript")
 
 
 @app.get("/manager", include_in_schema=False)
 def manager_portal():
-    return FileResponse(ROOT / "ticketpilot" / "static" / "apartments.html")
+    return HTMLResponse(portal_html("apartments.html"))
 
 
 @app.get("/demo", include_in_schema=False)
@@ -236,12 +261,17 @@ def original_demo():
 
 @app.get("/assets/apartments.js", include_in_schema=False)
 def apartment_script():
-    return FileResponse(ROOT / "ticketpilot" / "static" / "apartments.js", media_type="text/javascript")
+    return portal_asset("apartments.js", "text/javascript")
+
+
+@app.get("/assets/documents.js", include_in_schema=False)
+def document_script():
+    return portal_asset("documents.js", "text/javascript")
 
 
 @app.get("/assets/apartments.css", include_in_schema=False)
 def apartment_styles():
-    return FileResponse(ROOT / "ticketpilot" / "static" / "apartments.css", media_type="text/css")
+    return portal_asset("apartments.css", "text/css")
 
 
 @app.middleware("http")

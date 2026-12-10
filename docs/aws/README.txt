@@ -1,9 +1,12 @@
-TICKETPILOT APARTMENTS - AWS DEPLOYMENT
+RESIDENT LEDGER - AWS DEPLOYMENT
 ====================================
 
 Run commands from the repository root containing TICKETPILOT.cmd.
 The AWS path deploys the shared FastAPI application to Lambda in Singapore
 (ap-southeast-1), with native persistence, identity, secrets and monitoring.
+
+The document vault uses private S3 storage and a separate daily retention Lambda.
+See docs/TENANT_DOCUMENTS.md for uploads, searches and cleanup.
 
 Architecture and deployment details are in docs/ARCHITECTURE_AWS.md and
 docs/AWS_DEPLOYMENT.md. Verified images, checks and recorded service state are

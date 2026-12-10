@@ -1,5 +1,11 @@
 # Retrieval and optional generation
 
+## Tenant document assistant
+
+Authenticated managers can search OCR text from uploaded scans, filter by unit or former-tenant status, verify page citations and download the original. Each search reads the live private catalog. Removing or expiring a file removes its search eligibility. Optional model summaries use only selected excerpts and a regional endpoint. See the [document vault guide](TENANT_DOCUMENTS.md) for sharing, retention and model settings.
+
+## IT runbook demonstration
+
 The IT demo at `/demo` uses packaged runbooks for retrieval and cited response steps. An optional owner-requested Bedrock adapter can draft from retrieved context. Hosted configurations select `LLM_PROVIDER=none`, and the public `/api/analyze` endpoint uses retrieval only.
 
 The apartment portal uses hand-authored English/Filipino guidance selected by concern category. Its concern workflow has a separate domain and access boundary.
@@ -31,7 +37,7 @@ The November 19, 2026 live trial reached Nova Micro in Sydney and returned HTTP 
 
 ## Apartment scope and privacy
 
-Tenant submissions follow category-based bilingual intake guidance. Property-document ingestion and authenticated apartment-specific retrieval remain future work. Such a path requires approved FAQs/procedures, document access rules and English/Taglish evaluation.
+The manager can ask questions about authorized tenant documents from the apartment dashboard. Uploaded static PDFs, JPEGs and PNGs pass through an isolated reader inside the application. PDFium extracts text, and Tesseract reads scans with the English and Filipino language packs. The manager search ranks passages from the private catalog, returns cited page excerpts and labels former tenants. Optional regional model generation uses only retrieved excerpts when explicitly requested. The catalog is checked again before the response is returned. [Document operations](TENANT_DOCUMENTS.md)
 
 The IT knowledge base is public through `/api/knowledge` and retrieval responses. Store only public demonstration content in that file. Keep leases, bills, credentials and tenant records in their authorized application data paths.
 

@@ -29,7 +29,14 @@ ALLOWED = {
     "bootstrap": {"aws_ecr_repository.app", "aws_ecr_lifecycle_policy.app", "aws_budgets_budget.monthly[0]"},
     "app": {"aws_dynamodb_table.tickets", "aws_cloudwatch_log_group.app", "aws_iam_role.runtime",
             "aws_iam_role_policy.runtime", "aws_lambda_function.app", "aws_lambda_function_url.app",
-            "aws_lambda_permission.url", "aws_lambda_permission.invoke"},
+            "aws_lambda_permission.url", "aws_lambda_permission.invoke",
+            "aws_s3_bucket.documents", "aws_s3_bucket_ownership_controls.documents",
+            "aws_s3_bucket_public_access_block.documents", "aws_s3_bucket_policy.documents",
+            "aws_s3_bucket_server_side_encryption_configuration.documents", "aws_iam_role_policy.documents",
+            "aws_iam_role.retention", "aws_iam_role_policy.retention", "aws_cloudwatch_log_group.retention",
+            "aws_lambda_function.retention", "aws_cloudwatch_event_rule.retention",
+            "aws_cloudwatch_event_target.retention", "aws_lambda_permission.retention",
+            "aws_iam_role_policy.document_generation[0]"},
 }
 COMPUTED_LAMBDA = {"last_modified", "qualified_arn", "qualified_invoke_arn", "version", "signing_job_arn",
                    "signing_profile_version_arn", "invoke_arn", "arn", "id", "code_sha256"}
@@ -252,6 +259,13 @@ def validate_plan(plan, stage, values, account, *, scaling_only=False):
             raise DeploymentError("The protected durable table must use on-demand billing")
         if table.get("replica") or table.get("stream_enabled"):
             raise DeploymentError("This demo does not enable DynamoDB replicas or streams")
+        if "aws_lambda_function.retention" in resources:
+            worker = resources["aws_lambda_function.retention"]
+            if worker.get("image_uri") != values["image_uri"] or worker.get("memory_size", 9999) > 512:
+                raise DeploymentError("Retention must use the same reviewed image and at most 512 MiB")
+            block = resources.get("aws_s3_bucket_public_access_block.documents", {})
+            if not all(block.get(key) is True for key in ("block_public_acls", "ignore_public_acls", "block_public_policy", "restrict_public_buckets")):
+                raise DeploymentError("The tenant vault must block all public access")
         logs = resources.get("aws_cloudwatch_log_group.app", {})
         if not 1 <= logs.get("retention_in_days", 99999) <= 7:
             raise DeploymentError("CloudWatch retention must stay within seven days")

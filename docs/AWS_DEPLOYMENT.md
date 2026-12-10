@@ -1,6 +1,8 @@
-# Deploy TicketPilot to AWS
+# Deploy Resident Ledger to AWS
 
 Use the shared lifecycle command or the **AWS controls** launcher menu to build, deploy, pause and resume the application. The recorded AWS deployment has the authenticated image and eight accounts, with hosted sign-in acceptance pending. [Operations](OPERATIONS_QUICKSTART.md) · [Deployment status](DEPLOYMENT_STATUS.md)
+
+The tenant vault stores scans and extracted text in private S3. A separately scheduled Lambda prunes expired records while the portal is paused. The deployment digest covers both functions. [Document vault](TENANT_DOCUMENTS.md)
 
 ## Architecture and prerequisites
 

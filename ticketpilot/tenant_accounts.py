@@ -296,6 +296,8 @@ def reset(path, username):
         if entry is None:
             raise AccountError("Selected account is not in this private inventory")
         user = _check_user(store.get("user:" + username), entry, verify_secret=False)
+        if user.get("departed") or path.with_name(path.name + ".replacement-pending.json").exists():
+            raise AccountError("Finish the tenant replacement before resetting this slot")
         pending_path = _pending_path(path)
         if pending_path.exists():
             pending = _read_private(pending_path)
@@ -324,7 +326,15 @@ def reset(path, username):
         if not already_applied:
             if user["credential_version"] != pending["old_credential_version"]:
                 raise AccountError("Account changed while its reset was pending; review before retrying")
-            store.put_if_version(user["id"], {**user, "password_hash": auth.hash_password(target["password"]), "credential_version": next_version}, user["version"])
+            next_user = {**user, "password_hash": auth.hash_password(target["password"]), "credential_version": next_version}
+            if user.get("login_name", username) == username:
+                store.put_if_version(user["id"], next_user, user["version"])
+            else:
+                registry = _check_registry(store.get(auth.REGISTRY_ID), inventory, ready=True)
+                aliases = dict(registry.get("login_names", {}))
+                aliases.pop(username, None)
+                next_user.pop("login_name", None)
+                store.save_registry_user(registry, {**registry, "login_names": aliases}, user, next_user)
         _write_private(path, replacement)
         # A file lock protects normal operators; refuse deleting an edited or
         # substituted pending secret even when the main inventory is committed.
@@ -345,10 +355,63 @@ def set_active(path, username, active):
         if entry is None:
             raise AccountError("Selected account is not in this private inventory")
         user = _check_user(store.get("user:" + username), entry, verify_secret=False)
+        if active and user.get("departed"):
+            raise AccountError("A departed occupant cannot be re-enabled. Use replace for a new tenant.")
         changed = user["active"] is not active
         if changed:
             store.put_if_version(user["id"], {**user, "active": active, "credential_version": user["credential_version"] + 1}, user["version"])
         return {"accounts": 8, "changed": changed, "active": active}
+
+
+def replace(path, username):
+    """Issue a fresh identity for a departed slot and recover safely from interruption."""
+    username = _canonical(username)
+    with _file_lock(path) as path:
+        inventory = validate_inventory(_read_private(path))
+        index = next((i for i, entry in enumerate(inventory["accounts"]) if entry["username"] == username), None)
+        if index is None or _pending_path(path).exists():
+            raise AccountError("Verify the selected slot and finish any pending password reset first")
+        entry = inventory["accounts"][index]
+        pending_path = path.with_name(path.name + ".replacement-pending.json")
+        registry = store.get(auth.REGISTRY_ID)
+        user = store.get("user:" + username)
+        if pending_path.exists():
+            pending = _read_private(pending_path)
+        else:
+            _check_registry(registry, inventory, ready=True)
+            _check_user(user, entry, verify_secret=False)
+            if user.get("departed") is not True or user["active"]:
+                raise AccountError("Mark the current occupant as moved out before replacing this account")
+            pending = {"username": username, "base": _digest(inventory), "old_id": entry["tenant_id"],
+                       "new_id": uuid4().hex, "password": secrets.token_urlsafe(24)}
+            _write_private(pending_path, pending, exclusive=True)
+        if (not isinstance(pending, dict) or pending.get("username") != username
+                or not isinstance(pending.get("old_id"), str) or pending.get("old_id") == pending.get("new_id")
+                or entry["tenant_id"] not in {pending["old_id"], pending.get("new_id")}):
+            raise AccountError("A different tenant replacement is pending. Review the private handover record.")
+        next_inventory = copy.deepcopy(inventory)
+        next_entry = next_inventory["accounts"][index]
+        next_entry.update(tenant_id=pending.get("new_id"), password=pending.get("password"))
+        validate_inventory(next_inventory)
+        if entry["tenant_id"] == pending["old_id"] and _digest(inventory) != pending.get("base"):
+            raise AccountError("The private inventory changed during replacement")
+        if not user or user.get("tenant_id") != next_entry["tenant_id"]:
+            _check_registry(registry, inventory, ready=True)
+            _check_user(user, entry, verify_secret=False)
+            if user.get("departed") is not True or user["active"] or entry["tenant_id"] != pending["old_id"]:
+                raise AccountError("The selected tenant is no longer eligible for replacement")
+            next_user = auth.new_user(username, entry["unit"], password=next_entry["password"], tenant_id=next_entry["tenant_id"])
+            aliases = dict(registry.get("login_names", {}))
+            aliases.pop(username, None)
+            store.save_registry_user(registry, {**registry, "slots": _slots(next_inventory), "login_names": aliases}, user, next_user)
+        else:
+            _check_registry(registry, next_inventory, ready=True)
+            _check_user(user, next_entry, verify_secret=True)
+        _write_private(path, next_inventory)
+        if _read_private(pending_path) != pending:
+            raise AccountError("The private handover record changed. Review before removing it.")
+        pending_path.unlink()
+        return {"accounts": 8, "replacement_complete": True}
 
 
 class PrivateArguments(argparse.ArgumentParser):
@@ -366,7 +429,7 @@ def main(argv=None):
         command.add_argument("--units", required=True)
     command = commands.add_parser("apply")
     command.add_argument("--credentials-stdin", action="store_true", required=True)
-    for name in ("reset", "disable", "enable"):
+    for name in ("reset", "disable", "enable", "replace"):
         command = commands.add_parser(name)
         command.add_argument("--credentials-file", type=Path, required=True)
         command.add_argument("--username", required=True)
@@ -378,6 +441,7 @@ def main(argv=None):
             stream = getattr(sys.stdin, "buffer", None)
             data = stream.read(MAX_INVENTORY_BYTES + 1) if stream is not None else sys.stdin.read(MAX_INVENTORY_BYTES + 1).encode("utf-8")
             result = apply_inventory(validate_inventory(_decode(data)))
+        elif args.action == "replace":result = replace(args.credentials_file, args.username)
         elif args.action == "reset":result = reset(args.credentials_file, args.username)
         else:result = set_active(args.credentials_file, args.username, args.action == "enable")
         print(json.dumps(result, sort_keys=True))

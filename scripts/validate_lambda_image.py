@@ -42,7 +42,8 @@ class LambdaRuntimeTransport(httpx.BaseTransport):
                 "sourceIp": "127.0.0.1", "protocol": "HTTP/1.1"}, "domainName": "localhost"},
             "isBase64Encoded": False}
         if request.content:
-            event["body"] = request.content.decode("utf-8")
+            event["body"] = base64.b64encode(request.content).decode("ascii")
+            event["isBase64Encoded"] = True
         if request.headers.get("cookie"):
             event["cookies"] = [part.strip() for part in request.headers["cookie"].split(";") if part.strip()]
         response = self.runtime.post(self.endpoint, json=event)
@@ -99,6 +100,11 @@ def main(argv=None):
                 report.update(exercise_http(app, OWNER_TOKEN, created, "Synthetic Lambda check " + uuid4().hex[:12] + ": ",
                                            expected_storage="sqlite", tenant_accounts=inventory))
                 report["concurrent_updates"] = "serialized same-version updates yielded one success and one conflict; concurrent CAS is tested separately on ASGI/Firestore/kind"
+                from scripts.check_document_workflow import check
+                try:
+                    report["document_vault"] = check(app, "1", OWNER_TOKEN)
+                except RuntimeError as error:
+                    raise ValidationError(str(error)) from None
                 owner = {"X-Admin-Token": OWNER_TOKEN, "Cookie": ""}
                 require(app.get("/api/tickets", headers={"Cookie": ""}).status_code == 401, "Legacy owner access was allowed anonymously")
                 ticket = {"title": "Synthetic Lambda validation outage", "text": "Production API down with HTTP503 server errors for all synthetic customers."}

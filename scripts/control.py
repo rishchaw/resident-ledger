@@ -1,7 +1,7 @@
 """TicketPilot operator controls: resume, pause, monitoring and native consoles.
 
 Launch without arguments for a menu. Opening the menu contacts no cloud and
-starts no services. Start resumes existing infrastructure; Update/Prepare are
+starts no services. Start resumes existing infrastructure; Redeploy/Prepare are
 separate explicit deployment actions. --check inspects local prerequisites only.
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ AWS_URLS = {
 }
 GCP_PATHS = {"gcp-console": "/home/dashboard", "gcp-cloud-run": "/run/detail/asia-southeast1/ticketpilot-apartments/metrics",
              "gcp-monitoring": "/monitoring", "gcp-secrets": "/security/secret-manager", "gcp-firestore": "/firestore", "gcp-artifact-registry": "/artifacts", "gcp-logs": "/logs/query", "gcp-billing": "/billing"}
-CLOUD_ACTIONS = ("start", "stop", "status", "monitor-start", "monitor-stop", "login", "portal", "manager", "update", "redeploy")
+CLOUD_ACTIONS = ("start", "stop", "status", "monitor-start", "monitor-stop", "login", "portal", "manager", "redeploy")
 COMPOSE_ACTIONS = {
     "app-start": ("up", "-d", "--no-deps", "app"),
     "app-rebuild": ("up", "-d", "--build", "--no-deps", "app"),
@@ -178,20 +178,20 @@ class Controller:
         return 0
 
     def cloud(self, provider, action, *, attest=False, interactive=False):
-        stage = {"start":"resume", "stop":"pause", "update":"deploy"}.get(action, action)
+        stage = {"start":"resume", "stop":"pause", "redeploy":"deploy"}.get(action, action)
         arguments = [provider, stage]
         if provider == "aws":arguments += ["--profile", AWS_PROFILE]
         command = self.helper("cloud.py", *arguments)
-        self.print({"start":"Starting the existing portal; the image is not rebuilt.", "stop":"Pausing the portal and stopping local cloud scrapes; data remains stored.", "update":"Updating the image and Terraform configuration while preserving the saved pause state."}.get(action, "Running the selected provider action."))
+        self.print({"start":"Starting the existing portal; the image is not rebuilt.", "stop":"Pausing the portal and stopping local cloud scrapes; data remains stored.", "redeploy":"Redeploying current code while preserving the saved pause state."}.get(action, "Running the selected provider action."))
         result = self.run(command)
         output = (getattr(result,"stdout","") or "") + (getattr(result,"stderr","") or "")
-        if result.returncode and action in {"start", "update"} and OTHER_AUTH_FAILURE in output:
+        if result.returncode and action in {"start", "redeploy"} and OTHER_AUTH_FAILURE in output:
             allowed = attest
             if interactive and not allowed:
                 self.print("The other provider's login could not be checked. Only confirm if you independently know it is paused. The native guard will still require a saved pause and fresh unavailable URLs.")
                 allowed = self.input("Type PAUSED to confirm, or press Enter to cancel: ").strip() == "PAUSED"
             if allowed:result = self.run([*command, "--confirm-other-offline"])
-        if action == "update" and result.returncode == 0:
+        if action == "redeploy" and result.returncode == 0:
             self.print("Redeploy finished. Choose Check status, then Start if the portal is paused and you want it online.")
         needs_tenant_release = any(
             message in output.lower()
@@ -364,12 +364,10 @@ class Controller:
         return 0
 
     def perform(self, group, action=None, *, attest=False, interactive=False):
-        if action == "redeploy" and group in {"aws", "gcp"}:
-            action = "update"
         if group == "overview":
             return self.overview()
-        if attest and (group not in {"aws","gcp"} or action not in {"start","update","prepare"}):
-            raise ControlError("Offline attestation is available only for Start, Update or GCP Prepare.")
+        if attest and (group not in {"aws","gcp"} or action not in {"start","redeploy","prepare"}):
+            raise ControlError("Offline attestation is available only for Start, Redeploy or GCP Prepare.")
         if group in {"aws","gcp"}:
             if action == "login":return self.login(group)
             if action in {"portal", "manager"}:return self.portal(group, manager=action == "manager")
@@ -400,7 +398,7 @@ class Controller:
 
     def menu(self):
         self.print("TicketPilot controls - AWS Singapore / GCP Singapore")
-        self.print("Opening this menu starts no services. Start resumes; Update is separate. Exit leaves service state unchanged.")
+        self.print("Opening this menu starts no services. Choose Start to resume the deployed version or Redeploy to publish code changes.")
         while True:
             choice=self.choose("Main menu",[("aws","AWS controls"),("gcp","GCP controls"),("local","Local Docker and Kubernetes"),("dashboards","Dashboards, services and costs"),("guide","Terraform and stack guide"),("stop-all","Stop all known cloud and local services"),("overview","Check all service statuses (live)")],exit_label="Exit controls")
             if choice is None:return 0

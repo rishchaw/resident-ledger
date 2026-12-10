@@ -1,6 +1,6 @@
 # Validation
 
-The November 19, 2026 regression checkpoint passed **453 Python tests**. Hosted [CI run 44530000339](https://github.com/rishchaw/ticketpilot-apartments/actions/runs/44530000339) passed all five jobs for source commit `af4ec96`. The checks cover application behavior, browser workflows, disposable container environments and Terraform configuration.
+The November 19, 2026 regression checkpoint passed **453 Python tests**. Hosted [CI run 44530000339](https://github.com/rishchaw/resident-ledger/actions/runs/44530000339) passed all five jobs for source commit `af4ec96`. The checks cover application behavior, browser workflows, disposable container environments and Terraform configuration.
 
 | Layer | Coverage | Recorded result |
 | --- | --- | --- |
