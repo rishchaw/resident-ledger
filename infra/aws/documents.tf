@@ -1,7 +1,11 @@
 # The bucket contains originals, OCR and a version-checked per-unit manifest.
 # No bucket versioning, replication, object lock or backup copies may extend retention.
+locals {
+  documents_bucket = "${local.name}-documents-${data.aws_caller_identity.current.account_id}-${var.region}"
+}
+
 resource "aws_s3_bucket" "documents" {
-  bucket        = "${local.name}-documents-${data.aws_caller_identity.current.account_id}-${var.region}"
+  bucket        = local.documents_bucket
   force_destroy = false
 
   lifecycle {

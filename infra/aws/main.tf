@@ -104,7 +104,7 @@ resource "aws_lambda_function" "app" {
   environment {
     variables = {
       STORAGE_MODE              = "dynamodb"
-      DOCUMENT_BUCKET           = aws_s3_bucket.documents.id
+      DOCUMENT_BUCKET           = local.documents_bucket
       DOCUMENT_RAG_MODEL        = var.document_rag_model
       DYNAMODB_TABLE            = aws_dynamodb_table.tickets.name
       ADMIN_TOKEN_PARAMETER     = "${local.parameter_prefix}/admin-token"

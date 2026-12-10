@@ -1,10 +1,10 @@
 # Deployment status
 
-Recorded deployment evidence through November 19, 2026. The retained environments are paused. Authenticated status commands refresh the observation before any lifecycle change.
+December 10, 2026 checkpoint. AWS Singapore was serving Resident Ledger with the tenant document vault. GCP was paused following the provider switch. Authenticated status commands refresh these observations.
 
 | Environment | Accepted configuration | Recorded validation | Retained state |
 | --- | --- | --- | --- |
-| AWS Singapore | Lambda container, Function URL, DynamoDB, SSM and ECR | Authenticated image passed local/browser/Lambda-emulator checks. Eight native accounts provisioned. Hosted sign-in acceptance for this image is pending. | Reserved concurrency 0 and HTTP 429 at the Function URL. |
+| AWS Singapore | Lambda, Function URL, private S3, EventBridge retention, DynamoDB, SSM and ECR | Live manager-only upload, byte-identical download, cited search and deletion passed with a fictional PDF. The separate retention worker returned successfully and its schedule was enabled. | Portal health HTTP 200. |
 | GCP Singapore | Cloud Run, Firestore, Secret Manager and Artifact Registry | Eight native accounts and live protected tenant/manager workflow passed. Independent exact-ID Firestore reads confirmed two synthetic concerns, both cleaned up. | Manual scaling, zero instances and HTTP 503 at both recorded URLs. |
 | Local Compose | SQLite application with optional Prometheus/Grafana | Browser workflow and monitoring acceptance recorded. | Stopped with persistent volumes retained. |
 | Local kind | App, Prometheus, Grafana and a fictional SQLite PVC | Hosted CI exercised deployment, privacy, monitoring and restart persistence. | Owned demonstration cluster cleaned up. |
@@ -13,12 +13,12 @@ Recorded deployment evidence through November 19, 2026. The retained environment
 
 | Provider | Image digest |
 | --- | --- |
-| AWS | `sha256:722722a0310ebf824b0740f58d21092f643c213b9132f4c23fe3661e92ca1106` |
+| AWS | `sha256:3ab8e5cfa77003f7f81c088d25f8194d8edaf02ea99a7ed14301e20e323ec968` |
 | GCP | `sha256:36361c401d556b44c608be7694afcd784399316e27e601f9a165d833f4209472` |
 
 GCP revision `ticketpilot-apartments-00002-s9x` was Ready with 100% traffic during hosted acceptance. Its enabled configuration used 1 vCPU, 512 MiB and automatic min0/max1. The subsequent pause changed only the existing service's scaling configuration. Image, database, eight accounts, secrets and Terraform state were retained.
 
-The AWS deployment retains its validated authentication image and account registry. Earlier AWS live persistence checks covered the preceding application release. The current authentication release still requires hosted sign-in acceptance.
+The December 10 release passed 513 local Python tests, real scan OCR, a fictional Chrome workflow, AWS Lambda emulation and Terraform validation. GCP’s container passed the Firestore emulator workflow. That hosted deployment retains its previous image while the updated GCP Terraform and container source are available in the repository. [Release CI](https://github.com/rishchaw/resident-ledger/actions/runs/48489001700)
 
 ## Validation and release evidence
 
