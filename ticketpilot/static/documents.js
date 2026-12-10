@@ -201,7 +201,7 @@
             const occupied = data.occupancies.find(o => o.occupancy_id === data.registered_id && o.status === "active");
             filePanel(library, data.documents, selected, data.login_active && occupied?.occupancy_id, loadManager);
             chat(assistant, directory.units, directory.generation);
-            if (data.login_active) {
+            if (data.may_archive) {
                 const day = document.createElement("input");
                 day.type = "date";
                 library.append(field("Actual move-out date", day), button("Record move-out", async () => {

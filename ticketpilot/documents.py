@@ -163,8 +163,11 @@ def manager_list(unit: str, request: Request):
             vault.current(unit, account["tenant_id"])
         except (vault.Missing, vault.Conflict):
             pass
+    incumbent = account or tenant_auth._read("user:" + slot["username"])
+    may_archive = (incumbent and incumbent.get("tenant_id") == slot["tenant_id"]
+                   and incumbent.get("departed") is not True)
     return {"documents": vault.list_documents(unit), "occupancies": vault.list_occupancies(unit),
-            "registered_id": slot["tenant_id"], "login_active": bool(account)}
+            "registered_id": slot["tenant_id"], "login_active": bool(account), "may_archive": bool(may_archive)}
 
 
 @router.post("/manage/documents/unit/{unit}/{occupancy}/upload", status_code=201)

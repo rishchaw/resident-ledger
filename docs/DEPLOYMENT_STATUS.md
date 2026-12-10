@@ -13,7 +13,7 @@ December 10, 2026 checkpoint. AWS Singapore was serving Resident Ledger with the
 
 | Provider | Image digest |
 | --- | --- |
-| AWS | `sha256:3ab8e5cfa77003f7f81c088d25f8194d8edaf02ea99a7ed14301e20e323ec968` |
+| AWS | `sha256:e6c2f916c97f941502d65d48a67573fd0254e64c7c3015f622b8754459f903d4` |
 | GCP | `sha256:36361c401d556b44c608be7694afcd784399316e27e601f9a165d833f4209472` |
 
 GCP revision `ticketpilot-apartments-00002-s9x` was Ready with 100% traffic during hosted acceptance. Its enabled configuration used 1 vCPU, 512 MiB and automatic min0/max1. The subsequent pause changed only the existing service's scaling configuration. Image, database, eight accounts, secrets and Terraform state were retained.

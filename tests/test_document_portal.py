@@ -79,6 +79,24 @@ def test_owner_isolation_search_delete_and_moveout(portal):
     assert mgr.post(library + "/ask", headers=ADMIN, json=QUESTION).json()["sources"] == []
 
 
+def test_manager_can_archive_a_temporarily_disabled_occupant(portal):
+    from ticketpilot import tenant_auth_store
+
+    (_, _, mgr), (session, _, _) = portal
+    resident = session["tenant"]["id"]
+    user = tenant_auth_store.get("user:unit-1a")
+    tenant_auth_store.put_if_version(user["id"], {**user, "active": False}, user["version"])
+    unit = BASE + "/manage/documents/unit/1A"
+    data = mgr.get(unit, headers=ADMIN).json()
+    assert data["login_active"] is False and data["may_archive"] is True
+    from ticketpilot.documents import MANILA
+    from datetime import datetime
+    move = mgr.post(unit + "/" + resident + "/move-out", headers=ADMIN,
+                    json={"moved_out_on": datetime.now(MANILA).date().isoformat()})
+    assert move.status_code == 200
+    assert mgr.get(unit, headers=ADMIN).json()["may_archive"] is False
+
+
 def test_bounds_and_auth_before_parsing(portal):
     (tenant, _, mgr), (session, _, _) = portal
     anonymous = TestClient(app)
