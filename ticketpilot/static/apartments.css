@@ -392,6 +392,23 @@ button:disabled { opacity: .6; cursor: default; }
 #recoveryUnitLabel { display: inline; }
 #managerRecoveryCode { margin-top: 4px; font-family: ui-monospace, monospace; }
 #recoveryDelivery button { margin-top: 4px; }
+#managerObservability { border-top: 4px solid var(--saffron); }
+#managerObservability .section-head { padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+.observability-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 15px; margin-bottom: 12px; }
+.observability-controls select { margin: 4px 0 0; }
+.observability-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 12px; }
+.observability-chart { min-width: 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: var(--radius); }
+.observability-chart h3 { margin-bottom: 4px; }
+.observability-chart .fine { margin-bottom: 2px; }
+.observability-value { display: block; font-size: 1.65rem; line-height: 1.25; overflow-wrap: anywhere; }
+.observability-plot { width: 100%; height: 120px; display: block; margin-top: 10px; }
+.observability-axis { display: flex; justify-content: space-between; gap: 6px; font-size: .75rem; color: var(--muted); }
+.observability-chart details { margin-top: 8px; }
+.observability-chart summary { color: var(--ochre); font-weight: 650; font-size: .8125rem; cursor: pointer; }
+.observability-samples { max-height: 14rem; overflow: auto; margin-top: 4px; }
+.observability-samples table { border-collapse: collapse; width: 100%; font-size: .8125rem; }
+.observability-samples :is(th, td) { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+.observability-samples thead { position: sticky; top: 0; background: var(--surface); }
 .document-search { margin-top: 24px; padding: 20px; border: 1px solid var(--line); background: var(--surface); }
 .document-search blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--saffron); overflow-wrap: anywhere; }
 .document-search [aria-live] > * { margin-top: 12px; }

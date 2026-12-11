@@ -2,4 +2,6 @@ region    = "ap-southeast-1"
 image_uri = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/ticketpilot-aws@sha256:REPLACE_WITH_DIGEST"
 # Keep disabled until you verify Bedrock model availability and account access.
 enable_bedrock = false
+# The normal deploy command enables manager read-only CloudWatch metrics.
+enable_manager_observability = true
 # protect_ticket_data = false # Set only when intentionally removing demo records.

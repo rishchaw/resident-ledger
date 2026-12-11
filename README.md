@@ -15,6 +15,7 @@ The `TICKETPILOT.cmd` launcher, Python package and cloud resources retain their 
 - Configurable SMTP reminder digests for rent due dates, overdue balances and lease milestones.
 - Tenant and manager scan uploads with owner-scoped downloads, manager-controlled sharing, credential changes and occupant handover.
 - A manager-only document assistant retrieves cited pages across active and former tenancies. A retention worker removes expired scans and their search text. [Document vault guide](docs/TENANT_DOCUMENTS.md)
+- Embedded manager charts for CloudWatch and Cloud Monitoring deployment metrics. [Observability](docs/OBSERVABILITY.md#manager-dashboard)
 - Versioned writes that reject conflicting updates and preserve concurrent changes.
 
 The rent tracker records payments received outside the application. Email reminders require private SMTP configuration and an enabled scheduler. [Rent and lease guide](docs/RENT_TRACKER.md)

@@ -60,6 +60,7 @@ For the measurement method, recorded GCP results and repeatable AWS comparison c
 
 | What you want to see | What to open | What to look for |
 | --- | --- | --- |
+| Embedded deployment metrics | Open the manager dashboard and select **Observability** | Charts for the active portal, including traffic, errors and latency from native cloud metrics. [Measurements](OBSERVABILITY.md#manager-dashboard) |
 | The tenant concern queue | Provider menu → Open manager dashboard | Open concerns, assignments, progress and private manager notes. |
 | All requests, errors and latency at the cloud provider | Dashboards, services and costs → AWS Lambda monitoring / AWS CloudWatch, or GCP Cloud Run monitoring / GCP logs | Select the time of the request. A paused AWS Lambda can still display Active in the console. |
 | Application metrics on your PC | Run Docker Desktop. In the **serving provider's** menu choose **Start local Prometheus/Grafana**. Open **Dashboards → Prometheus targets and scrape health**. | The `ticketpilot` target should show UP after its first scrape. Open Prometheus and run `up{job="ticketpilot"}`. Cloud scraping runs every five minutes and invokes the site. |

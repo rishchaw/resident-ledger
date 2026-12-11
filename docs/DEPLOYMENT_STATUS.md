@@ -1,6 +1,6 @@
 # Deployment status
 
-December 11, 2026 checkpoint. AWS Singapore is serving Resident Ledger with the tenant vault and manager-assisted password recovery. The two known GCP URLs continued to return HTTP 503 after the recorded pause. Authenticated status commands refresh these observations.
+December 11, 2026 checkpoint. AWS Singapore is serving Resident Ledger with the tenant vault, manager-assisted password recovery and embedded CloudWatch metrics. The two known GCP URLs continued to return HTTP 503 after the recorded pause. Authenticated status commands refresh these observations.
 
 | Environment | Accepted configuration | Recorded validation | Retained state |
 | --- | --- | --- | --- |
@@ -13,14 +13,16 @@ December 11, 2026 checkpoint. AWS Singapore is serving Resident Ledger with the 
 
 | Provider | Image digest |
 | --- | --- |
-| AWS | `sha256:b5e89e6990831cae9405560bd6e1273be7c548caba87d43626be9fe716134504` |
+| AWS | `sha256:c9fe15a3f864f02fd99d68c33a9467b9b1914471f548f9663233c29e16537f24` |
 | GCP | `sha256:36361c401d556b44c608be7694afcd784399316e27e601f9a165d833f4209472` |
 
 GCP revision `ticketpilot-apartments-00002-s9x` was Ready with 100% traffic during hosted acceptance. Its enabled configuration used 1 vCPU, 512 MiB and automatic min0/max1. The subsequent pause changed only the existing service's scaling configuration. Image, database, eight accounts, secrets and Terraform state were retained.
 
 The December 10 release passed 513 local Python tests, real scan OCR, a fictional Chrome workflow, AWS Lambda emulation and Terraform validation. GCP’s container passed the Firestore emulator workflow. That hosted deployment retains its previous image while the updated GCP Terraform and container source are available in the repository. [Release CI](https://github.com/rishchaw/resident-ledger/actions/runs/48489001700)
 
-The December 11 recovery release passed 521 local Python tests, the fictional mobile tenant and manager Chrome workflow, and Lambda emulation. Terraform updated the portal and retention Lambda to the same image digest. Live checks confirmed HTTP 200, both recovery screens and manager-only access to the recovery directory. End-to-end redemption used fictional local accounts. [Release CI](https://github.com/rishchaw/resident-ledger/actions/runs/48703433101)
+The December 11 recovery release passed 521 local Python tests, the fictional mobile tenant and manager Chrome workflow, and Lambda emulation. Terraform updated the portal and retention Lambda to the same image digest. Live checks confirmed HTTP 200, both recovery screens and manager-only access to the recovery directory. End-to-end redemption used fictional local accounts. [Release CI](https://github.com/rishchaw/resident-ledger/actions/runs/48703817079)
+
+The December 11 manager observability release passed 540 local Python tests, the Chrome manager workflow and the Lambda image check. The live AWS manager endpoint returned sample data for all nine CloudWatch series in the 24-hour view and denied anonymous requests. The GCP collector returned all six historical series through Cloud Monitoring. The paused GCP deployment retains its previous image.
 
 ## Validation and release evidence
 

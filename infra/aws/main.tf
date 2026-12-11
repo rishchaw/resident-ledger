@@ -102,7 +102,7 @@ resource "aws_lambda_function" "app" {
   timeout                        = 30
   reserved_concurrent_executions = var.paused ? 0 : var.reserved_concurrency
   environment {
-    variables = {
+    variables = merge({
       STORAGE_MODE              = "dynamodb"
       DOCUMENT_BUCKET           = local.documents_bucket
       DOCUMENT_RAG_MODEL        = var.document_rag_model
@@ -119,9 +119,16 @@ resource "aws_lambda_function" "app" {
       APARTMENT_QUEUE_LIMIT     = tostring(var.queue_limit)
       OPENBLAS_NUM_THREADS      = "1"
       OMP_NUM_THREADS           = "1"
-    }
+      }, var.enable_manager_observability ? {
+      OBSERVABILITY_RETENTION_FUNCTION = aws_lambda_function.retention.function_name
+    } : {})
   }
-  depends_on = [aws_iam_role_policy.runtime, aws_iam_role_policy.documents, aws_s3_bucket_policy.documents]
+  depends_on = [
+    aws_iam_role_policy.runtime,
+    aws_iam_role_policy.documents,
+    aws_s3_bucket_policy.documents,
+    aws_iam_role_policy.manager_observability,
+  ]
 }
 
 resource "aws_lambda_function_url" "app" {

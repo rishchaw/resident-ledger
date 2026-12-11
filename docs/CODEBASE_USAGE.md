@@ -13,6 +13,7 @@ TicketPilot shares its application workflow across local, AWS and GCP runtimes. 
 | GCP and local HTTP runtime | `Dockerfile.gcp` or `Dockerfile` → Uvicorn → `ticketpilot.api:app` | Shared HTTP application, with the Firestore SDK installed in the GCP image |
 | IT demonstration | `static/index.html`, `api.py`, `cloud_inference.py`, `assistant.py`, `knowledge.py` | NumPy classifier, packaged runbook retrieval and optional owner-requested Bedrock generation |
 | Provider lifecycle | `TICKETPILOT.cmd` → `scripts/control.py` → `cloud.py` → provider helper | Build/test, registry promotion, guarded Terraform plans, pause/resume and status |
+| Manager observability | `manager_observability.py`, `observability_aws.py`, `observability_gcp.py`, `static/observability.js` | Embedded native deployment metrics and a local process snapshot behind manager authorization |
 | Local monitoring | `compose.yaml`, `monitoring/prometheus`, `monitoring/grafana` | Authenticated application scraping and provisioned dashboards |
 | Local Kubernetes | `scripts/kubernetes_local.py`, `deploy/kubernetes` | Isolated kind deployment, Kustomize manifests, fictional-data validation and cleanup |
 | CI and release | `.github/workflows/ci.yml`, `release.yml`, `deploy-aws.yml` | Automated validation, manual container release and gated AWS promotion |

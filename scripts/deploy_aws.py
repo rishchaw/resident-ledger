@@ -36,7 +36,7 @@ ALLOWED = {
             "aws_iam_role.retention", "aws_iam_role_policy.retention", "aws_cloudwatch_log_group.retention",
             "aws_lambda_function.retention", "aws_cloudwatch_event_rule.retention",
             "aws_cloudwatch_event_target.retention", "aws_lambda_permission.retention",
-            "aws_iam_role_policy.document_generation[0]"},
+            "aws_iam_role_policy.document_generation[0]", "aws_iam_role_policy.manager_observability[0]"},
 }
 COMPUTED_LAMBDA = {"last_modified", "qualified_arn", "qualified_invoke_arn", "version", "signing_job_arn",
                    "signing_profile_version_arn", "invoke_arn", "arn", "id", "code_sha256"}
@@ -255,6 +255,23 @@ def validate_plan(plan, stage, values, account, *, scaling_only=False):
             raise DeploymentError("Manager refresh/queue differ from the reviewed low-traffic defaults")
         if runtime.get("ADMIN_TOKEN") or runtime.get("METRICS_TOKEN"):
             raise DeploymentError("Runtime access codes must use SSM references, never Terraform values")
+        observability = resources.get("aws_iam_role_policy.manager_observability[0]", {})
+        if values.get("enable_manager_observability", False):
+            expected_policy = {"Version": "2012-10-17", "Statement": [{
+                "Effect": "Allow", "Action": "cloudwatch:GetMetricData", "Resource": "*",
+                "Condition": {"StringEquals": {"aws:RequestedRegion": REGION}},
+            }]}
+            try:
+                policy = json.loads(observability.get("policy", ""))
+            except (TypeError, ValueError) as error:
+                raise DeploymentError("Manager observability must use the regional read-only CloudWatch policy") from error
+            if (policy != expected_policy or observability.get("name") != FUNCTION + "-metrics-read"
+                    or observability.get("role") != FUNCTION + "-runtime"):
+                raise DeploymentError("Manager observability must use the regional read-only CloudWatch policy")
+            if runtime.get("OBSERVABILITY_RETENTION_FUNCTION") != FUNCTION + "-retention":
+                raise DeploymentError("Manager observability must reference the deployment retention function")
+        elif observability or runtime.get("OBSERVABILITY_RETENTION_FUNCTION"):
+            raise DeploymentError("Manager observability is disabled in the selected deployment settings")
         if table.get("name") != FUNCTION + "-tickets" or table.get("billing_mode") != "PAY_PER_REQUEST" or table.get("deletion_protection_enabled") is not True:
             raise DeploymentError("The protected durable table must use on-demand billing")
         if table.get("replica") or table.get("stream_enabled"):
@@ -556,7 +573,8 @@ def deploy(commands, account, quota):
     commands.run([sys.executable, "scripts/upload_aws_secrets.py", "--region", REGION])
     values = {**saved, "region": REGION, "image_uri": image, "enable_bedrock": False,
               "protect_ticket_data": True, "paused": paused, "reserved_concurrency": reservation,
-              "manager_refresh_seconds": 0, "queue_limit": 20}
+              "manager_refresh_seconds": 0, "queue_limit": 20,
+              "enable_manager_observability": saved.get("enable_manager_observability", True)}
     if getattr(commands.args, "apartment_units", None) is not None:
         from scripts.tenant_settings import units_csv
         values["apartment_units"] = units_csv(commands.args.apartment_units)

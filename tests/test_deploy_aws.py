@@ -349,3 +349,31 @@ def test_pending_record_omits_an_untrusted_output_url_but_preserves_stop_eligibi
     record = aws.record_applied(commands, ACCOUNT, values, {"service_url": {"value": "https://example.invalid/", "sensitive": False}})
     assert record["deployed"] is True and record["verification_pending"] is True
     assert "url" not in record and record["health_verified"] is False
+
+
+def test_native_observability_plan_is_read_only_and_regional(plan, values):
+    values["enable_manager_observability"] = True
+    function(plan)["environment"][0]["variables"]["OBSERVABILITY_RETENTION_FUNCTION"] = aws.FUNCTION + "-retention"
+    policy = {"Version": "2012-10-17", "Statement": [{
+        "Effect": "Allow", "Action": "cloudwatch:GetMetricData", "Resource": "*",
+        "Condition": {"StringEquals": {"aws:RequestedRegion": aws.REGION}},
+    }]}
+    permission = {
+        "address": "aws_iam_role_policy.manager_observability[0]", "mode": "managed",
+        "values": {"name": aws.FUNCTION + "-metrics-read", "role": aws.FUNCTION + "-runtime",
+                   "policy": json.dumps(policy)},
+    }
+    plan["planned_values"]["root_module"]["resources"].append(permission)
+    plan["resource_changes"].append({"address": permission["address"], "mode": "managed",
+                                     "change": {"actions": ["create"]}})
+    assert aws.validate_plan(plan, "app", values, ACCOUNT)[-1] == {
+        "address": permission["address"], "actions": ["create"],
+    }
+
+    policy["Statement"][0]["Action"] = "cloudwatch:*"
+    permission["values"]["policy"] = json.dumps(policy)
+    with pytest.raises(aws.DeploymentError, match="read-only CloudWatch policy"):
+        aws.validate_plan(plan, "app", values, ACCOUNT)
+    values.pop("enable_manager_observability")
+    with pytest.raises(aws.DeploymentError, match="disabled"):
+        aws.validate_plan(plan, "app", values, ACCOUNT)

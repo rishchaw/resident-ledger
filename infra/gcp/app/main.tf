@@ -13,6 +13,7 @@ locals {
     DOCUMENT_BUCKET           = google_storage_bucket.documents.name
     DOCUMENT_RAG_MODEL        = var.document_rag_model
     GOOGLE_CLOUD_PROJECT      = var.project_id
+    OBSERVABILITY_GCP_REGION  = var.region
     FIRESTORE_DATABASE        = var.firestore_database_id
     LLM_PROVIDER              = "none"
     APARTMENT_NAME            = var.apartment_name
@@ -133,6 +134,7 @@ resource "google_cloud_run_v2_service" "app" {
   }
   depends_on = [
     google_project_iam_member.firestore,
+    google_project_iam_member.manager_observability,
     google_storage_bucket_iam_member.documents,
     google_secret_manager_secret_iam_member.runtime,
     google_firestore_database.tickets,

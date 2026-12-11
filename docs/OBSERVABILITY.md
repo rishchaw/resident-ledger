@@ -12,6 +12,20 @@ Five provisioned Grafana dashboards contain 80 panels. Prometheus scrapes the se
 
 Dashboard header links connect the service, monitoring and resource views. The application endpoint selector filters retained AWS/GCP/local history.
 
+## Manager dashboard
+
+Open the portal for the deployment you use, sign in to **Manager** and select **Observability**. Metrics are shown directly in the dashboard. Cloud deployments offer **Last hour**, **Last 6 hours** and **Last 24 hours**. Select **Refresh metrics** to check again. Timestamps use Philippine time. Empty charts indicate missing samples, which can happen when a service is idle or the provider is still publishing data.
+
+| Deployment | Embedded source | Measurements |
+| --- | --- | --- |
+| AWS Singapore | Amazon CloudWatch | Function URL traffic and HTTP 5xx, Lambda invocations, runtime errors, throttles, p95 execution duration and concurrency, and retention worker activity |
+| GCP Singapore | Google Cloud Monitoring | Cloud Run requests and HTTP 5xx, p95 request latency, p95 CPU and memory utilization, and average instance count |
+| Local Docker or kind | Running application process | Requests and server errors since process start, CPU time, and resident memory where available |
+
+Lambda function errors and Function URL HTTP errors are different metrics. Lambda duration measures execution time. Cloud Run request latency is measured from the running container. A latency card shows the highest p95 bucket in the selected window. Counts sum the available buckets. Lambda's standard metrics cover traffic, errors and concurrency. Use the existing Prometheus/Grafana resource dashboard for sampled Lambda application CPU and process memory. For local history and cross-service monitoring, open Grafana.
+
+The FastAPI endpoint verifies the manager access code before each read. The server uses its runtime identity to fetch a fixed set of metrics for this deployment. Chart data contains aggregate numbers and timestamps. The browser receives the chart data through the portal and keeps it in the open panel. CloudWatch and Cloud Monitoring manage metric availability, including publication delay. A per-process 90-second cache limits repeated provider reads. Opening the panel does a single refresh. Charges for native read requests follow the provider's pricing. [Lambda metrics](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html) [Cloud Run metrics](https://docs.cloud.google.com/run/docs/monitoring)
+
 ## Collection
 
 The application exposes bearer-protected metrics. The normal cloud monitoring path scrapes every 300 seconds. Local application monitoring scrapes every 15 seconds. Shared local Prometheus/Grafana jobs scrape every 15 seconds with job-specific metric allowlists. These retain process, runtime and selected operational families.

@@ -202,7 +202,7 @@ def seed_examples(x_admin_token: str | None = Header(default=None)):
 
 
 PORTAL_STATIC = ROOT / "ticketpilot" / "static"
-PORTAL_ASSETS = ("apartments.css", "apartments.js", "tenant-login.js", "documents.js")
+PORTAL_ASSETS = ("apartments.css", "apartments.js", "tenant-login.js", "documents.js", "observability.js")
 
 
 @lru_cache(maxsize=2)
@@ -226,10 +226,12 @@ def portal_asset(filename, media_type):
 from ticketpilot.documents import router as document_router
 from ticketpilot.rent import router as rent_router
 from ticketpilot.apartments import router as apartment_router
+from ticketpilot.manager_observability import router as manager_observability_router
 app.include_router(apartment_router)
 app.include_router(tenant_auth_router)
 app.include_router(rent_router)
 app.include_router(document_router)
+app.include_router(manager_observability_router)
 
 
 @app.get("/tenant", include_in_schema=False)
@@ -267,6 +269,11 @@ def apartment_script():
 @app.get("/assets/documents.js", include_in_schema=False)
 def document_script():
     return portal_asset("documents.js", "text/javascript")
+
+
+@app.get("/assets/observability.js", include_in_schema=False)
+def observability_script():
+    return portal_asset("observability.js", "text/javascript")
 
 
 @app.get("/assets/apartments.css", include_in_schema=False)

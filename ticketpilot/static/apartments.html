@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Report apartment concerns and follow their progress privately."><meta name="referrer" content="no-referrer"><title>Resident Ledger | Tenant services</title><link rel="stylesheet" href="/assets/apartments.css"><script src="/assets/apartments.js" defer></script><script src="/assets/documents.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Report apartment concerns and follow their progress privately."><meta name="referrer" content="no-referrer"><title>Resident Ledger | Tenant services</title><link rel="stylesheet" href="/assets/apartments.css"><script src="/assets/apartments.js" defer></script><script src="/assets/documents.js" defer></script><script src="/assets/observability.js" defer></script></head>
 <body><header><div class="masthead"><a class="brand" href="/tenant"><span class="brand-icon" aria-hidden="true">R</span><span><strong id="buildingName">Our Apartment</strong><small data-t="tenantCare">Tenant care</small></span></a><div class="header-actions"><label for="language" class="sr-only">Language / Wika</label><select id="language"><option value="en">English</option><option value="fil">Filipino / Taglish</option></select><a id="modeLink" href="/manager">Manager</a></div></div></header>
 <main><noscript>Please enable JavaScript to submit or track concerns. For urgent concerns, contact building management directly.</noscript><div id="globalMessage" role="status" aria-live="polite"></div>
 <section id="tenantView" hidden><div class="intro"><h1 data-t="headline">Tenant portal</h1><p data-t="intro">Send a concern to management or check an existing report.</p></div><aside class="notice" id="buildingNotice" hidden><span class="eyebrow" data-t="noticeLabel">FROM BUILDING MANAGEMENT</span><h2 id="noticeTitle"></h2><p id="noticeMessage"></p><small id="noticeTime"></small></aside>
@@ -24,6 +24,7 @@
       <button type="button" id="openRent" aria-expanded="false" aria-controls="rentTracker">Rent tracker</button>
       <button id="openManagerDocuments" type="button" aria-controls="managerDocuments">Tenant documents</button>
       <button id="openRecovery" type="button" aria-expanded="false" aria-controls="managerRecovery">Tenant sign-in help</button>
+      <button id="openObservability" type="button" aria-expanded="false" aria-controls="managerObservability">Observability</button>
       <a href="#managerNotice">Building notice</a>
     </nav>
     <div class="manager-actions">
@@ -33,6 +34,28 @@
     </div>
   </aside>
   <div class="manager-workspace">
+<section id="managerObservability" class="card" aria-labelledby="observabilityHeading" hidden>
+  <div class="section-head">
+    <div>
+      <h2 id="observabilityHeading" tabindex="-1">Observability</h2>
+      <p id="observabilitySource">Service metrics for this deployment</p>
+    </div>
+    <button id="closeObservability" type="button" class="secondary">Close</button>
+  </div>
+  <div id="observabilityControls" class="observability-controls">
+    <label for="observabilityRange">Time range
+      <select id="observabilityRange">
+        <option value="1h">Last hour</option>
+        <option value="6h">Last 6 hours</option>
+        <option value="24h">Last 24 hours</option>
+      </select>
+    </label>
+    <button id="refreshObservability" type="button" class="secondary">Refresh metrics</button>
+  </div>
+  <p id="observabilityWindow" class="fine" hidden></p>
+  <p id="observabilityStatus" role="status" hidden></p>
+  <div id="observabilityMetrics" class="observability-grid"></div>
+</section>
 <section id="managerRecovery" class="card" aria-labelledby="managerRecoveryHeading" hidden>
   <div class="section-head">
     <div>
