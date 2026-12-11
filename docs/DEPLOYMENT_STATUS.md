@@ -1,6 +1,6 @@
 # Deployment status
 
-December 10, 2026 checkpoint. AWS Singapore was serving Resident Ledger with the tenant document vault. GCP was paused following the provider switch. Authenticated status commands refresh these observations.
+December 11, 2026 checkpoint. AWS Singapore is serving Resident Ledger with the tenant vault and manager-assisted password recovery. The two known GCP URLs continued to return HTTP 503 after the recorded pause. Authenticated status commands refresh these observations.
 
 | Environment | Accepted configuration | Recorded validation | Retained state |
 | --- | --- | --- | --- |
@@ -13,12 +13,14 @@ December 10, 2026 checkpoint. AWS Singapore was serving Resident Ledger with the
 
 | Provider | Image digest |
 | --- | --- |
-| AWS | `sha256:e6c2f916c97f941502d65d48a67573fd0254e64c7c3015f622b8754459f903d4` |
+| AWS | `sha256:b5e89e6990831cae9405560bd6e1273be7c548caba87d43626be9fe716134504` |
 | GCP | `sha256:36361c401d556b44c608be7694afcd784399316e27e601f9a165d833f4209472` |
 
 GCP revision `ticketpilot-apartments-00002-s9x` was Ready with 100% traffic during hosted acceptance. Its enabled configuration used 1 vCPU, 512 MiB and automatic min0/max1. The subsequent pause changed only the existing service's scaling configuration. Image, database, eight accounts, secrets and Terraform state were retained.
 
 The December 10 release passed 513 local Python tests, real scan OCR, a fictional Chrome workflow, AWS Lambda emulation and Terraform validation. GCP’s container passed the Firestore emulator workflow. That hosted deployment retains its previous image while the updated GCP Terraform and container source are available in the repository. [Release CI](https://github.com/rishchaw/resident-ledger/actions/runs/48489001700)
+
+The December 11 recovery release passed 521 local Python tests, the fictional mobile tenant and manager Chrome workflow, and Lambda emulation. Terraform updated the portal and retention Lambda to the same image digest. Live checks confirmed HTTP 200, both recovery screens and manager-only access to the recovery directory. End-to-end redemption used fictional local accounts. [Release CI](https://github.com/rishchaw/resident-ledger/actions/runs/48703433101)
 
 ## Validation and release evidence
 
