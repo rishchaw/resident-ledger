@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Header, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
@@ -55,6 +55,9 @@ _DUMMY_HASH = PASSWORDS.hash(secrets.token_urlsafe(32))
 SESSION_SECONDS = 8 * 60 * 60
 REGISTRY_ID = "registry"
 MAX_CAS_ATTEMPTS = 6
+RECOVERY_SECONDS = 15 * 60
+RECOVERY_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+RECOVERY_SELECTORS = "ABCDEFGH"
 
 
 def canonical_username(value):
@@ -442,3 +445,130 @@ def change_username(item: UsernameInput, request: Request, response: Response):
     except store.Unavailable:
         raise _unavailable() from None
     return _issue(saved, response)
+
+class RecoveryIssueInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    tenant_id: str = Field(pattern=r"^[A-Za-z0-9_-]{16,80}$")
+
+
+class RecoveryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    code: SecretStr = Field(max_length=100)
+    new_password: SecretStr = Field(min_length=15, max_length=128)
+
+
+def _recovery_slots():
+    return sorted(_registry(), key=lambda slot: slot["username"])
+
+
+def _manager_recovery(request, token):
+    from ticketpilot.apartments import manager
+
+    manager(token if token and token.isascii() else None)
+    _origin(request)
+
+
+@router.get("/manage/recovery")
+def recovery_accounts(request: Request, response: Response, x_admin_token: str | None = Header(default=None)):
+    _manager_recovery(request, x_admin_token)
+    slots = _recovery_slots()
+    accounts = [{"unit": slot["unit"], "tenant_id": slot["tenant_id"]}
+                for slot in slots if _registered_user(slot["username"], slots)]
+    response.headers["Cache-Control"] = "no-store"
+    return {"accounts": accounts}
+
+
+@router.post("/manage/recovery")
+def issue_recovery(item: RecoveryIssueInput, request: Request, response: Response,
+                   x_admin_token: str | None = Header(default=None)):
+    _manager_recovery(request, x_admin_token)
+    slots = _recovery_slots()
+    selection = next(((index, slot) for index, slot in enumerate(slots)
+                      if slot["tenant_id"] == item.tenant_id), None)
+    if selection is None:
+        raise HTTPException(409, "This tenant account is no longer eligible. Refresh and select the current resident.")
+    index, slot = selection
+    username = slot["username"]
+    user = _registered_user(username, slots)
+    if user is None:
+        raise HTTPException(409, "This tenant account is no longer eligible. Refresh and select the current resident.")
+    _counter("rate:recovery-issue:" + username, limit=6, seconds=RECOVERY_SECONDS)
+
+    code = RECOVERY_SELECTORS[index] + "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(15))
+    expires_at = int(time.time()) + RECOVERY_SECONDS
+    challenge = {"hash": hashlib.sha256(code.encode("ascii")).hexdigest(), "expires_at": expires_at,
+                 "credential_version": user["credential_version"]}
+    try:
+        store.put_if_version(user["id"], {**user, "recovery": challenge}, user["version"])
+    except store.Conflict:
+        raise HTTPException(409, "The tenant account changed. Refresh and try again.") from None
+    except store.Unavailable:
+        raise _unavailable() from None
+
+    response.headers["Cache-Control"] = "no-store"
+    return {"code": "-".join(code[start:start + 4] for start in range(0, 16, 4)),
+            "expires_at": expires_at}
+
+
+def _invalid_recovery():
+    return HTTPException(401, "This recovery code is invalid or expired", headers={"Cache-Control": "no-store"})
+
+
+def _recovery_user(raw_code):
+    if not raw_code.isascii():
+        raise _invalid_recovery()
+    code = re.sub(r"[-\s]", "", raw_code).upper().translate(str.maketrans("OIL", "011"))
+    if len(code) != 16 or code[0] not in RECOVERY_SELECTORS or any(char not in RECOVERY_ALPHABET for char in code):
+        raise _invalid_recovery()
+    # The first character selects one of the eight approved slots. The remaining
+    # secret has more than 73 bits of entropy, allowing a point read without a token index.
+    slots = _recovery_slots()
+    slot = slots[RECOVERY_SELECTORS.index(code[0])]
+    user = _registered_user(slot["username"], slots)
+    challenge = user.get("recovery") if user else None
+    if (not isinstance(challenge, dict) or challenge.get("credential_version") != user["credential_version"]
+            or type(challenge.get("expires_at")) is not int or challenge["expires_at"] <= int(time.time())):
+        raise _invalid_recovery()
+    expected = challenge.get("hash")
+    supplied = hashlib.sha256(code.encode("ascii")).hexdigest()
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected) or not secrets.compare_digest(expected, supplied):
+        raise _invalid_recovery()
+    return user
+
+
+@router.post("/recovery")
+def redeem_recovery(item: RecoveryInput, request: Request, response: Response):
+    if request.headers.get("x-ticketpilot-login") != "1":
+        raise HTTPException(403, "Open the tenant login page to recover your account")
+    _origin(request)
+    _counter("rate:recovery-redeem", limit=30, seconds=300)
+    user = _recovery_user(item.code.get_secret_value())
+    password = item.new_password.get_secret_value()
+    if verify_password(user.get("password_hash"), password):
+        raise HTTPException(400, "Choose a different password")
+
+    # The password update and challenge consumption share a single CAS write.
+    # Concurrent redemptions, password changes and occupant changes cannot both win.
+    value = {**user, "password_hash": hash_password(password), "credential_version": user["credential_version"] + 1}
+    challenge = value.pop("recovery")
+    login_rate_id = "rate:" + user["username"]
+    login_rate = _read(login_rate_id)
+    if challenge["expires_at"] <= int(time.time()):
+        raise _invalid_recovery()
+    try:
+        saved = store.put_if_version(user["id"], value, user["version"])
+    except store.Conflict:
+        raise _invalid_recovery() from None
+    except store.Unavailable:
+        raise _unavailable() from None
+
+    if login_rate and login_rate.get("kind") == "tenant_rate":
+        # Clear an existing unit lockout without weakening the global login
+        # window or reporting failure after the new password has committed.
+        try:
+            store.put_if_version(login_rate_id, {**login_rate, "count": 0}, login_rate["version"])
+        except (store.Conflict, store.Unavailable):
+            pass
+
+    response.headers["Cache-Control"] = "no-store"
+    return {"username": _principal(saved)["username"]}

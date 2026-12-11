@@ -8,7 +8,7 @@ The `TICKETPILOT.cmd` launcher, Python package and cloud resources retain their 
 
 ## Application
 
-- Eight approved tenant accounts with persistent sessions and account-bound unit access.
+- Eight approved tenant accounts with unit-scoped access and manager-assisted password recovery. [Tenant access guide](docs/TENANT_ACCESS.md#help-a-tenant-who-forgot-their-password)
 - Private concern tracking, tenant replies and reopening after a resolution.
 - Manager-reviewed priority, assignments and tenant-visible updates, with separate internal notes.
 - Manager-only per-unit rent rates, contract dates and monthly payment timelines, including full and partial payments.

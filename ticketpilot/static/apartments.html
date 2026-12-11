@@ -23,6 +23,7 @@
       <a href="#concernQueue">Concern queue</a>
       <button type="button" id="openRent" aria-expanded="false" aria-controls="rentTracker">Rent tracker</button>
       <button id="openManagerDocuments" type="button" aria-controls="managerDocuments">Tenant documents</button>
+      <button id="openRecovery" type="button" aria-expanded="false" aria-controls="managerRecovery">Tenant sign-in help</button>
       <a href="#managerNotice">Building notice</a>
     </nav>
     <div class="manager-actions">
@@ -32,6 +33,28 @@
     </div>
   </aside>
   <div class="manager-workspace">
+<section id="managerRecovery" class="card" aria-labelledby="managerRecoveryHeading" hidden>
+  <div class="section-head">
+    <div>
+      <h2 id="managerRecoveryHeading" tabindex="-1">Tenant sign-in help</h2>
+      <p>Confirm the resident's identity in person or through a number you already have on file.</p>
+    </div>
+    <button id="closeRecovery" type="button" class="secondary">Close</button>
+  </div>
+  <form id="managerRecoveryForm">
+    <label for="recoveryUnit">Unit<select id="recoveryUnit" required disabled><option value="">Choose a unit</option></select></label>
+    <button id="createRecoveryCode" type="submit" disabled>Create recovery code</button>
+    <p class="fine">The code works once for 15 minutes. Creating a new code cancels the previous one for that unit.</p>
+  </form>
+  <div id="managerRecoveryStatus" role="status"></div>
+  <div id="recoveryDelivery" hidden>
+    <label for="managerRecoveryCode">Recovery code for <span id="recoveryUnitLabel"></span></label>
+    <input id="managerRecoveryCode" readonly autocomplete="off" spellcheck="false" aria-describedby="recoveryDeliveryHelp recoveryExpiry">
+    <p id="recoveryExpiry" class="fine"></p>
+    <p id="recoveryDeliveryHelp" class="fine">Give the code directly to the resident. Ask them to open <strong>Forgot password?</strong> on the tenant sign-in page.</p>
+    <button id="copyRecoveryCode" type="button" class="secondary">Copy code</button>
+  </div>
+</section>
 <section id="managerDocuments" class="card" hidden></section>
 <section id="rentTracker" class="card" hidden>
   <div class="section-head">

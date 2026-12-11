@@ -34,7 +34,7 @@ A concern stores the immutable tenant identity and a hash of its tracking key. T
 
 Existing unowned concerns remain manager-accessible until ownership is deliberately verified and assigned. Password resets preserve tenant identity. Resident turnover requires disabling departed access and reviewing identity/history reassignment. Unit-label edits preserve existing record ownership.
 
-Forgotten-password recovery, lost tracking links, retention periods and account turnover follow management's verified administrative process. Metrics use bounded labels without usernames, units, credentials or concern text.
+Managers verify the resident and issue a single-use code from the dashboard for [forgotten-password recovery](TENANT_ACCESS.md#help-a-tenant-who-forgot-their-password). Metrics use bounded labels without usernames, units, credentials or concern text.
 
 ## Building-specific handling
 

@@ -19,7 +19,7 @@ There is no public signup. The admission registry must contain exactly eight app
 
 The AWS operator's ignored local inventory is `.secrets/tenant-credentials.json`. Initial per-unit delivery files are under `.secrets/tenant-logins/`, such as `unit-1a.txt`. Each handout contains only that unit's login, password and tenant portal URL. Keep the full inventory with the operator; share each handout individually through a private channel or on paper. Keep credentials outside shared messages, version control, Terraform state, images, logs and public screenshots. No delivery messages are sent automatically.
 
-Tenant-chosen passwords are not copied back to the operator's local inventory. The inventory and original handout therefore become an initial-onboarding record after a tenant changes their password. Do not rerun provisioning to overwrite a tenant-chosen password. If access is lost, use the explicit reset operation below. A reset updates the inventory but does not automatically rewrite an existing text handout: replace the affected unit's handout before distributing it again.
+Tenant-chosen passwords are not copied back to the operator's local inventory. The inventory and original handout therefore become an initial-onboarding record after a tenant changes their password. Do not rerun provisioning to overwrite a tenant-chosen password. For a forgotten password, follow the manager-assisted recovery steps below. If an operator uses the command-line fallback, that reset updates the inventory but does not automatically rewrite an existing text handout: replace the affected unit's handout before distributing it again.
 
 ## Tenant flow
 
@@ -31,6 +31,15 @@ Tenant-chosen passwords are not copied back to the operator's local inventory. T
 
 The login page, static assets, `/health` and the separate `/demo` remain reachable for their intended purposes. They do not grant access to tenant configuration, building notices, concerns or replies. Manager APIs retain their separate owner access code; tenant cookies do not grant a manager role.
 
+## Help a tenant who forgot their password
+
+1. The tenant opens **Forgot password?** on the tenant sign-in page and contacts the building manager privately.
+2. The manager verifies the resident using an established contact method or in person. In the manager dashboard, open **Tenant sign-in help**, select the resident's unit, and choose **Create recovery code**.
+3. Give the code directly to that resident. It works once and expires in 15 minutes. If it expires or was shared with the wrong person, create another code for the same unit. This immediately invalidates the previous code.
+4. The tenant enters the code on the sign-in page and chooses a new password (15 to 128 characters). The portal fills in their current username so they can sign in, even if they customized their username earlier.
+
+The tenant keeps the same unit, concerns and documents. Completing recovery signs out their existing sessions. Generating a code alone lets the tenant continue using their existing password. The manager shares only the code and the tenant chooses their password privately. The process works without email delivery or access to the cloud console.
+
 ## Manage a cloud account
 
 Existing AWS accounts survive Start, Stop and Redeploy. Sign in through the provider menu and run the account helper from the project folder only for the specific administrative task required. The wrapper checks the selected deployment and backend before writing.
@@ -38,7 +47,7 @@ Existing AWS accounts survive Start, Stop and Redeploy. Sign in through the prov
 | Task | Command |
 | --- | --- |
 | Provision or verify the AWS registry using its matching private inventory | `.\.venv\Scripts\python.exe scripts/manage_tenants.py aws provision` |
-| Reset one AWS account after verifying the resident | `.\.venv\Scripts\python.exe scripts/manage_tenants.py aws reset --username unit-1a` |
+| Operator fallback to reset one AWS account after verifying the resident | `.\.venv\Scripts\python.exe scripts/manage_tenants.py aws reset --username unit-1a` |
 | Disable or re-enable that account | `.\.venv\Scripts\python.exe scripts/manage_tenants.py aws disable --username unit-1a` or the same command with `enable` |
 
 A state change bumps the credential version, so disabling and later re-enabling does not restore old sessions. These are alternative administrative operations; do not run them merely to test a real resident's access. For a new occupant, mark the existing tenant as **Moved out** in the manager document panel first. This permanently closes the departing tenant’s login. Run the following command for the selected unit, substituting GCP for AWS when appropriate.

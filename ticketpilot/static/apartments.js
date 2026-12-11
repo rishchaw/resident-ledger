@@ -120,8 +120,153 @@ function select(values,current){const n=node("select");n.append(...values.map(v=
 async function openManagerRecord(id){selected=await api("/manage/concerns/"+id,"GET",undefined,true);const r=selected,root=$("managerDetail");root.hidden=false;root.replaceChildren(node("h2","Review concern"),details(r));addHistory(root,r.updates);const privateBox=node("div",undefined,"private");privateBox.append(node("h3","Private manager notes"));if(!r.internal_notes.length)privateBox.append(node("p","No private notes."));for(const note of r.internal_notes)privateBox.append(node("p",note.text,"description"),node("small",date(note.at)));root.append(privateBox);const form=node("form"),status=select(Object.keys(statusLabels).map(s=>[s,statusLabels[s][0]]),r.status),priority=select(["normal","high","urgent"].map(s=>[s,s]),r.priority),assigned=node("input"),update=node("textarea"),internal=node("textarea");assigned.maxLength=80;assigned.value=r.assigned_to;update.maxLength=1000;internal.maxLength=1000;form.append(field("Status",status),field("Priority (manager reviewed)",priority),field("Assigned to / responsible person",assigned),field("Update for this tenant",update),field("Private note (not visible to tenant)",internal));const button=node("button","Save changes");button.type="submit";const reload=node("button","Reload concern","secondary");reload.type="button";reload.onclick=()=>openManagerRecord(id).catch(e=>message(e.message,true));form.append(button,document.createTextNode(" "),reload);form.onsubmit=busy(form,async()=>{await api("/manage/concerns/"+id,"PATCH",{version:r.version,status:status.value,priority:priority.value,assigned_to:assigned.value,message:update.value,internal_note:internal.value},true);await refreshQueue();await openManagerRecord(id);message("Concern updated. Tenant-visible messages appear on the private tracking page.")});root.append(form);root.scrollIntoView({block:"start"})}
 async function loadManagerNotice(){const n=await api("/manage/notice","GET",undefined,true);noticeVersion=n.version;$("noticeHeading").value=n.title;$("noticeBody").value=n.message;$("noticeActive").checked=n.active}
 $("loginForm").onsubmit=busy($("loginForm"),async()=>{ownerToken=$("managerToken").value.trim();config=await api("/config","GET",undefined,true);applyConfig();await refreshQueue();await loadManagerNotice();$("managerToken").value="";$("managerContent").hidden=false;$("managerLogin").hidden=true;message("")});
-function lockManager(){document.dispatchEvent(new Event("close-vault"));closeRentTracker();clearInterval(refreshTimer);ownerToken="";queueItems=[];selected=null;$("queueList").replaceChildren();$("managerDetail").replaceChildren();$("managerDetail").hidden=true;$("managerStats").replaceChildren();$("sharedIssues").replaceChildren();$("noticeForm").reset();$("managerContent").hidden=true;$("managerLogin").hidden=false;document.title="Resident Ledger | Manager";message("Manager dashboard locked.")}
+function lockManager(){document.dispatchEvent(new Event("close-vault"));closeRentTracker();closeManagerRecovery();clearInterval(refreshTimer);ownerToken="";queueItems=[];selected=null;$("queueList").replaceChildren();$("managerDetail").replaceChildren();$("managerDetail").hidden=true;$("managerStats").replaceChildren();$("sharedIssues").replaceChildren();$("noticeForm").reset();$("managerContent").hidden=true;$("managerLogin").hidden=false;document.title="Resident Ledger | Manager";message("Manager dashboard locked.")}
 $("lockManager").onclick=lockManager;
+
+let recoveryRequest = null;
+let recoveryExpiryTimer;
+
+function recoveryStatus(text, error = false) {
+    const status = $("managerRecoveryStatus");
+    status.replaceChildren();
+    if (text) status.append(node("p", text, error ? "message error" : "fine"));
+}
+
+function clearRecoveryCode() {
+    clearTimeout(recoveryExpiryTimer);
+    $("managerRecoveryCode").value = "";
+    $("recoveryUnitLabel").textContent = "";
+    $("recoveryExpiry").textContent = "";
+    $("recoveryDelivery").hidden = true;
+}
+
+function closeManagerRecovery() {
+    recoveryRequest?.abort();
+    recoveryRequest = null;
+    clearRecoveryCode();
+    recoveryStatus("");
+    $("recoveryUnit").replaceChildren(option("", "Choose a unit"));
+    $("recoveryUnit").disabled = true;
+    $("createRecoveryCode").disabled = true;
+    $("managerRecovery").hidden = true;
+    $("openRecovery").setAttribute("aria-expanded", "false");
+}
+
+async function requestRecovery(body) {
+    const controller = new AbortController();
+    recoveryRequest = controller;
+    const headers = {"X-Admin-Token": ownerToken};
+    if (body) headers["Content-Type"] = "application/json";
+    try {
+        const response = await fetch("/api/tenant/manage/recovery", {
+            method: body ? "POST" : "GET",
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+            cache: "no-store",
+            credentials: "same-origin",
+            signal: controller.signal
+        });
+        if (controller.signal.aborted) return;
+        if (response.status === 401) {
+            lockManager();
+            return;
+        }
+        if (response.status === 409) {
+            throw new Error("This resident's account changed. Close and reopen sign-in help to refresh the list.");
+        }
+        if (response.status === 429) {
+            throw new Error("Too many codes requested for this unit. Wait a few minutes and try again.");
+        }
+        if (!response.ok) throw new Error("Sign-in help is temporarily unavailable. Try again soon.");
+        const result = await response.json();
+        if (!controller.signal.aborted) return result;
+    } catch (error) {
+        if (!controller.signal.aborted) {
+            recoveryStatus(error instanceof TypeError ? "Could not connect. Check your connection and try again." : error.message, true);
+        }
+    } finally {
+        if (recoveryRequest === controller) recoveryRequest = null;
+    }
+}
+
+$("openRecovery").onclick = async () => {
+    if (!ownerToken) return;
+    const panel = $("managerRecovery");
+    if (!panel.hidden) {
+        $("managerRecoveryHeading").focus({preventScroll: true});
+        return;
+    }
+    panel.hidden = false;
+    $("openRecovery").setAttribute("aria-expanded", "true");
+    panel.scrollIntoView({block: "start"});
+    $("managerRecoveryHeading").focus({preventScroll: true});
+    recoveryStatus("Loading active tenant accounts...");
+    const result = await requestRecovery();
+    if (!result || panel.hidden) return;
+    const unit = $("recoveryUnit");
+    for (const account of result.accounts) unit.append(option(account.tenant_id, "Unit " + account.unit));
+    unit.disabled = result.accounts.length === 0;
+    recoveryStatus(unit.disabled ? "There are no active tenant accounts." : "");
+};
+
+$("closeRecovery").onclick = () => {
+    closeManagerRecovery();
+    $("openRecovery").focus();
+};
+
+$("recoveryUnit").onchange = () => {
+    clearRecoveryCode();
+    recoveryStatus("");
+    $("createRecoveryCode").disabled = !$("recoveryUnit").value;
+};
+
+$("managerRecoveryForm").onsubmit = async event => {
+    event.preventDefault();
+    const unit = $("recoveryUnit");
+    const tenantId = unit.value;
+    if (!ownerToken || !tenantId || recoveryRequest) return;
+    const label = unit.selectedOptions[0].textContent;
+    clearRecoveryCode();
+    recoveryStatus("Creating recovery code...");
+    unit.disabled = true;
+    $("createRecoveryCode").disabled = true;
+    const result = await requestRecovery({tenant_id: tenantId});
+    if ($("managerRecovery").hidden || unit.value !== tenantId) return;
+    unit.disabled = false;
+    $("createRecoveryCode").disabled = false;
+    if (!result) return;
+    const milliseconds = result.expires_at * 1000 - Date.now();
+    if (milliseconds <= 0) {
+        recoveryStatus("The code expired. Create another code.", true);
+        return;
+    }
+    $("managerRecoveryCode").value = result.code;
+    $("recoveryUnitLabel").textContent = label;
+    $("recoveryExpiry").textContent = "Expires " + date(result.expires_at * 1000) + " (Philippine time).";
+    $("recoveryDelivery").hidden = false;
+    recoveryStatus("Recovery code ready for " + label + ".");
+    recoveryExpiryTimer = setTimeout(() => {
+        clearRecoveryCode();
+        recoveryStatus("The code expired. Create another code if the resident still needs one.");
+    }, milliseconds);
+};
+
+$("copyRecoveryCode").onclick = async () => {
+    const field = $("managerRecoveryCode");
+    const code = field.value;
+    if (!code) return;
+    try {
+        await navigator.clipboard.writeText(code);
+        if (field.value === code) recoveryStatus("Code copied. Share it privately with the verified resident.");
+    } catch {
+        if (field.value !== code) return;
+        field.focus();
+        field.select();
+        recoveryStatus("Copy the selected code and share it privately with the verified resident.");
+    }
+};
+
+window.addEventListener("pagehide", closeManagerRecovery);
 $("refreshQueue").onclick=()=>refreshQueue().catch(e=>message(e.message,true));for(const id of ["statusFilter","unitFilter","categoryFilter"])$(id).onchange=queueRender;
 $("noticeForm").onsubmit=busy($("noticeForm"),async()=>{const n=await api("/manage/notice","PUT",{version:noticeVersion,title:$("noticeHeading").value,message:$("noticeBody").value,active:$("noticeActive").checked},true);noticeVersion=n.version;message("Building notice saved.")});
 function applyConfig(){ $("buildingName").textContent=config.building_name;$("unitFilter").replaceChildren(option("all","All units"),...config.units.map(u=>option(u,"Unit "+u)));$("categoryFilter").replaceChildren(option("all","All categories"),...config.categories.map(c=>option(c.id,c.en)));if(!isManager){const unit=tenantSession.tenant.unit;$("unit").replaceChildren(option(unit,"Unit "+unit));$("unit").disabled=true;updateTenantIdentity()}translate();showNotice();if(isManager)configureRefresh();$("submitConcern").disabled=!config.intake_available;if(!config.intake_available)message("Management has not enabled concern intake yet.",true)}

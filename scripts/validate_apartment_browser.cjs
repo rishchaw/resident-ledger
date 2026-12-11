@@ -69,6 +69,35 @@ async function captureRent(manager, unit) {
     assert.equal(await manager.getAttribute("#openRent", "aria-expanded"), "false");
     assert.equal(await manager.locator("#rentDetails").textContent(), "");
 }
+async function recoverThroughDashboard(manager, tenant, account) {
+    await manager.click('#openRecovery');
+    const unit = manager.locator('#recoveryUnit');
+    await unit.locator('option').nth(1).waitFor({state: 'attached'});
+    await unit.selectOption(account.tenant_id);
+    await manager.click('#createRecoveryCode');
+    await manager.waitForFunction(() => Boolean(document.querySelector('#managerRecoveryCode')?.value));
+    const code = await manager.inputValue('#managerRecoveryCode');
+    const password = crypto.randomBytes(32).toString('base64url');
+    secretValues.push(code, password);
+    await manager.click('#closeRecovery');
+    assert.equal(await manager.inputValue('#managerRecoveryCode'), '');
+    await tenant.click('#openRecovery');
+    await tenant.fill('#tenantRecoveryCode', code);
+    await tenant.fill('#tenantNewPassword', password);
+    await tenant.fill('#tenantConfirmPassword', password);
+    await tenant.click('#tenantResetPassword');
+    await tenant.locator('#tenantLoginForm').waitFor({state: 'visible'});
+    assert.equal(await tenant.inputValue('#tenantUsername'), 'fictional.resident');
+    assert.equal(await tenant.inputValue('#tenantPassword'), '');
+    assert.equal(await tenant.inputValue('#tenantRecoveryCode'), '');
+    await noBrowserCredentialStorage(tenant, [code, password]);
+    await noBrowserCredentialStorage(manager, [code, password]);
+    await tenant.fill('#tenantPassword', password);
+    await tenant.click('#tenantSignIn');
+    await tenant.locator('#tenantView').waitFor({state: 'visible'});
+    const session = await tenant.context().request.get(base + '/api/tenant/session');
+    assert.equal((await session.json()).tenant.id, account.tenant_id);
+}
 async function main(){fs.mkdirSync(path.join(root,'.tools'),{recursive:true});const probe=net.createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const port=probe.address().port;await new Promise(r=>probe.close(r));base='http://127.0.0.1:'+port;await start(port);browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'chrome',headless:true});
 const anonymousContext=await browser.newContext();const anonymous=await anonymousContext.newPage();await anonymous.goto(base+'/tenant');assert.equal(new URL(anonymous.url()).pathname,'/tenant/login');assert.equal(await anonymous.locator('#concernForm').count(),0);assert.equal(await anonymous.locator('#buildingNotice').count(),0);assert.equal((await anonymousContext.request.get(base+'/api/apartments/config')).status(),401);const fixtureBody={unit:accounts[0].unit,category:'water',title:'Synthetic denied intake',description:'Synthetic unauthenticated browser check only.',language:'fil'};assert.equal((await anonymousContext.request.post(base+'/api/apartments/concerns',{data:fixtureBody})).status(),401);
 const tenantContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const tenant=await tenantContext.newPage();tenant.on('pageerror',e=>errors.push(e.name));await signIn(tenant,accounts[0],'/tenant','fil');assert.equal(await tenant.locator('#unit').isDisabled(),true);assert.equal(await tenant.inputValue('#unit'),accounts[0].unit);assert.equal(await tenant.locator('#unit option').count(),1);const sessionA=await (await tenantContext.request.get(base+'/api/tenant/session')).json();secretValues.push(sessionA.csrf_token);assert.equal(sessionA.tenant.unit,accounts[0].unit);const authCookies=await captureCookies(tenantContext);assert.ok(authCookies.some(c=>c.httpOnly));assert.ok(authCookies.every(c=>c.httpOnly&&['Strict','Lax'].includes(c.sameSite)));assert.equal((await tenantContext.request.get(base+'/api/apartments/manage/concerns')).status(),401);
@@ -103,5 +132,8 @@ assert.equal((await anonymousContext.request.get(base + '/api/tenant/session', {
 assert.equal((await tenantContext.request.get(concernPath, {headers: {'X-Ticket-Key': key}})).status(), 200);
 await stop();await start(port);await tenant.goto(link);await tenant.reload();assert.equal(await tenant.inputValue('#language'),'fil');await tenant.locator('#trackingPanel').waitFor({state:'visible'});await tenant.locator('#buildingNotice').waitFor({state:'visible'});assert.match(await tenant.locator('#noticeMessage').innerText(),/No restoration estimate confirmed/);assert.match(await tenant.locator('#tenantDetail').innerText(),/Mahina pa rin ang tubig/);assert.equal(await tenant.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
 const oldSecondCookie=cookieHeader(await secondTenantContext.cookies(base));await secondTenant.click('#tenantLogout');await secondTenant.locator('#tenantLoginForm').waitFor({state:'visible'});assert.equal(new URL(secondTenant.url()).hash.length,0);assert.equal((await secondTenantContext.request.get(base+'/api/tenant/session')).status(),401);assert.equal((await anonymousContext.request.get(base+'/api/tenant/session',{headers:{Cookie:oldSecondCookie}})).status(),401);await tenant.click('#tenantLogout');await tenant.locator('#tenantLoginForm').waitFor({state:'visible'});assert.equal(new URL(tenant.url()).hash.length,0);assert.equal(await tenant.locator('#tenantDetail').count(),0);assert.equal((await tenantContext.request.get(concernPath,{headers:{'X-Ticket-Key':key}})).status(),401);await noBrowserCredentialStorage(tenant,[owner,accounts[0].password,accounts[1].password,changedPassword,key]);assert.deepEqual(errors,[]);
-const report={tenant_login:'approved fictional accounts; private cookie sessions; fixed authenticated unit',tenant_mobile:'English/Filipino form, submit and private tracking passed at390px',manager:'Separate manager login, review, resolve, private notes and shared notice passed',rent_tracker:'Manager recorded a fictional lease, full payment and partial payment; tenant access denied',tenant_followup:'Authenticated reply and reopening passed',privacy:'Anonymous401; other account with valid key404; forged unit and missing/wrong CSRF denied; private notes and credential/storage fields excluded',credential_security:'Password and username changes rotated sessions; earlier cookies denied; concern ownership retained; logout revoked sessions; no credentials in browser storage or URL query',restart_persistence:'Authenticated session, concern, reply and notice survived server restart',page_errors:errors,cloud_calls:'None; isolated SQLite, eight fictional accounts and test-only manager code'};fs.writeFileSync(path.join(root,'.tools','apartment-browser-validation.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2))}
+await recoverThroughDashboard(manager, tenant, accounts[0]);
+assert.equal((await tenantContext.request.get(concernPath, {headers: {'X-Ticket-Key': key}})).status(), 200);
+assert.deepEqual(errors, []);
+const report={tenant_recovery:'Manager issued a private code and a resident recovered their custom username and signed in on mobile',tenant_login:'approved fictional accounts; private cookie sessions; fixed authenticated unit',tenant_mobile:'English/Filipino form, submit and private tracking passed at390px',manager:'Separate manager login, review, resolve, private notes and shared notice passed',rent_tracker:'Manager recorded a fictional lease, full payment and partial payment; tenant access denied',tenant_followup:'Authenticated reply and reopening passed',privacy:'Anonymous401; other account with valid key404; forged unit and missing/wrong CSRF denied; private notes and credential/storage fields excluded',credential_security:'Password and username changes rotated sessions; earlier cookies denied; concern ownership retained; logout revoked sessions; no credentials in browser storage or URL query',restart_persistence:'Authenticated session, concern, reply and notice survived server restart',page_errors:errors,cloud_calls:'None; isolated SQLite, eight fictional accounts and test-only manager code'};fs.writeFileSync(path.join(root,'.tools','apartment-browser-validation.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2))}
 main().catch(e=>{console.error(scrubError(e));process.exitCode=1}).finally(async()=>{if(browser)await browser.close();await stop();if(ownsFixture){for(const filename of [credentialsFile,databaseFile,databaseFile+'-wal',databaseFile+'-shm',databaseFile+'-journal']){assert.equal(path.dirname(filename),path.join(root,'.tools'));if(fs.existsSync(filename))fs.rmSync(filename)}}});

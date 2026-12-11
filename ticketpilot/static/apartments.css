@@ -126,8 +126,8 @@ p { color: var(--muted); }
     scroll-margin-top: 14px;
 }
 
-.intake, .login, #rentTracker { border-top: 4px solid var(--saffron); }
-.intake .section-head, #rentTracker .section-head {
+.intake, .login, #rentTracker, #managerRecovery { border-top: 4px solid var(--saffron); }
+.intake .section-head, #rentTracker .section-head, #managerRecovery .section-head {
     padding-bottom: 13px;
     border-bottom: 1px solid var(--line);
 }
@@ -388,6 +388,10 @@ button:disabled { opacity: .6; cursor: default; }
 .rent-table th { position: sticky; top: 0; background: var(--saffron-soft); }
 .rent-table tbody tr:nth-child(even) { background: #f8f5ed; }
 #rentTracker h3 { margin-top: 16px; }
+#recoveryDelivery { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); }
+#recoveryUnitLabel { display: inline; }
+#managerRecoveryCode { margin-top: 4px; font-family: ui-monospace, monospace; }
+#recoveryDelivery button { margin-top: 4px; }
 .document-search { margin-top: 24px; padding: 20px; border: 1px solid var(--line); background: var(--surface); }
 .document-search blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--saffron); overflow-wrap: anywhere; }
 .document-search [aria-live] > * { margin-top: 12px; }

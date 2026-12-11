@@ -316,3 +316,139 @@ def test_registry_auth_change_conflict_fails_closed(closed_app, monkeypatch):
     assert response.status_code == 409
     assert browser.get("/protected").json() == before["tenant"]
     assert login(client(closed_app), username="fictional.name").status_code == 401
+
+
+RECOVERY_ADMIN = "/api/tenant/manage/recovery"
+RECOVERY_REDEEM = "/api/tenant/recovery"
+RECOVERY_PASSWORD = "Example replacement passphrase 734"
+RECOVERY_HEADERS = {"X-TicketPilot-Login": "1"}
+
+
+@pytest.fixture
+def recovery_manager(closed_app, monkeypatch):
+    token = "fictional-manager-recovery-test"
+    monkeypatch.setenv("ADMIN_TOKEN", token)
+    browser = client(closed_app)
+    browser.headers["X-Admin-Token"] = token
+    return browser
+
+
+def issue_code(manager, tenant_id):
+    result = manager.post(RECOVERY_ADMIN, json={"tenant_id": tenant_id})
+    result.raise_for_status()
+    return result.json()
+
+
+def redeem(browser, code, password=RECOVERY_PASSWORD):
+    return browser.post(RECOVERY_REDEEM, headers=RECOVERY_HEADERS,
+                        json={"code": code, "new_password": password})
+
+
+def test_manager_recovery_preserves_owner_and_custom_username(closed_app, recovery_manager):
+    resident = client(closed_app)
+    original = login(resident).json()
+    renamed = resident.post("/api/tenant/username", headers={"X-CSRF-Token": original["csrf_token"]},
+                            json={"current_password": PASSWORD, "new_username": "fictional.resident"})
+    principal = renamed.json()["tenant"]
+    accounts = recovery_manager.get(RECOVERY_ADMIN).json()["accounts"]
+    assert len(accounts) == 8
+    assert all(set(account) == {"unit", "tenant_id"} for account in accounts)
+    unit = next(account for account in accounts if account["unit"] == "1A")
+    assert unit["tenant_id"] == principal["id"]
+
+    other = client(closed_app)
+    assert login(other, username="unit-1b").status_code == 200
+    issued = issue_code(recovery_manager, principal["id"])
+    assert issued["code"] not in json.dumps(store.get("user:unit-1a"))
+    assert 890 <= issued["expires_at"] - int(auth.time.time()) <= 900
+    assert resident.get("/protected").status_code == 200
+
+    recovering = client(closed_app)
+    result = redeem(recovering, issued["code"])
+    assert result.json() == {"username": "fictional.resident"}
+    assert recovering.get("/protected").status_code == 401
+    assert resident.get("/protected").status_code == 401
+    assert login(resident, "fictional.resident", PASSWORD).status_code == 401
+    assert login(resident, "fictional.resident", RECOVERY_PASSWORD).json()["tenant"] == principal
+    assert other.get("/protected").status_code == 200
+    assert redeem(recovering, issued["code"]).status_code // 100 == 4
+
+
+def test_manager_recovery_requires_manager_and_excludes_closed_accounts(closed_app, recovery_manager):
+    resident = client(closed_app)
+    tenant_id = login(resident).json()["tenant"]["id"]
+    assert resident.get(RECOVERY_ADMIN).status_code == 401
+    assert resident.post(RECOVERY_ADMIN, json={"tenant_id": tenant_id}).status_code == 401
+    assert recovery_manager.post(RECOVERY_ADMIN, json={"tenant_id": tenant_id},
+                                 headers={"Origin": "https://elsewhere.example"}).status_code == 403
+    issued = issue_code(recovery_manager, tenant_id)
+    auth.retire_tenant("1A", tenant_id)
+    assert all(row["tenant_id"] != tenant_id for row in recovery_manager.get(RECOVERY_ADMIN).json()["accounts"])
+    assert recovery_manager.post(RECOVERY_ADMIN, json={"tenant_id": tenant_id}).status_code // 100 == 4
+    assert redeem(resident, issued["code"]).status_code // 100 == 4
+
+
+def test_manager_recovery_supersedes_codes_and_honors_expiry(closed_app, recovery_manager, monkeypatch):
+    resident = client(closed_app)
+    tenant_id = login(resident).json()["tenant"]["id"]
+    first = issue_code(recovery_manager, tenant_id)
+    second = issue_code(recovery_manager, tenant_id)
+    assert first["code"] != second["code"]
+    assert redeem(resident, first["code"]).status_code // 100 == 4
+    assert redeem(resident, second["code"], "too short").status_code // 100 == 4
+    data = {"code": second["code"], "new_password": RECOVERY_PASSWORD}
+    assert resident.post(RECOVERY_REDEEM, json=data).status_code == 403
+    assert resident.post(RECOVERY_REDEEM, json=data,
+                         headers={**RECOVERY_HEADERS, "Origin": "https://elsewhere.example"}).status_code == 403
+    monkeypatch.setattr(auth.time, "time", lambda: second["expires_at"])
+    expired = redeem(resident, second["code"])
+    assert expired.status_code // 100 == 4
+    assert second["code"] not in expired.text and RECOVERY_PASSWORD not in expired.text
+    assert login(resident).status_code == 200
+
+
+def test_manager_recovery_after_credential_change(closed_app, recovery_manager):
+    resident = client(closed_app)
+    original = login(resident).json()
+    code = issue_code(recovery_manager, original["tenant"]["id"])["code"]
+    updated = resident.post("/api/tenant/password", headers={"X-CSRF-Token": original["csrf_token"]},
+                            json={"current_password": PASSWORD, "new_password": RECOVERY_PASSWORD})
+    assert updated.status_code == 200
+    assert redeem(resident, code, "A second fictional passphrase").status_code // 100 == 4
+    assert login(resident, password=RECOVERY_PASSWORD).status_code == 200
+
+
+def test_manager_recovery_consumes_code_once_under_concurrent_redemption(closed_app, recovery_manager):
+    tenant_id = login(client(closed_app)).json()["tenant"]["id"]
+    code = issue_code(recovery_manager, tenant_id)["code"]
+    def complete(number):
+        with client(closed_app) as browser:
+            return redeem(browser, code, RECOVERY_PASSWORD + str(number)).status_code
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        statuses = list(pool.map(complete, range(2)))
+    assert statuses.count(200) == 1
+    assert all(status == 200 or status // 100 == 4 for status in statuses)
+    winning_password = RECOVERY_PASSWORD + str(statuses.index(200))
+    assert login(client(closed_app), password=winning_password).status_code == 200
+
+
+def test_manager_recovery_resolves_login_attempt_limit(closed_app, recovery_manager):
+    browser = client(closed_app)
+    unit = next(row for row in recovery_manager.get(RECOVERY_ADMIN).json()["accounts"] if row["unit"] == "1A")
+    for _ in range(10):
+        assert login(browser, password="fictional forgotten password").status_code == 401
+    assert login(browser).status_code == 429
+    code = issue_code(recovery_manager, unit["tenant_id"])["code"]
+    assert redeem(browser, code).status_code == 200
+    assert login(browser, password=RECOVERY_PASSWORD).status_code == 200
+
+
+def test_public_recovery_attempts_leave_signin_available(closed_app, recovery_manager):
+    browser = client(closed_app)
+    tenant_id = recovery_manager.get(RECOVERY_ADMIN).json()["accounts"][0]["tenant_id"]
+    issued = issue_code(recovery_manager, tenant_id)
+    invalid = issued["code"][:-1] + ("A" if issued["code"][-1] != "A" else "B")
+    for _ in range(30):
+        assert redeem(browser, invalid).status_code == 401
+    assert redeem(browser, invalid).status_code == 429
+    assert login(browser).status_code == 200

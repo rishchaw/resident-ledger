@@ -8,7 +8,7 @@ TicketPilot shares its application workflow across local, AWS and GCP runtimes. 
 | Persistence | `apartment_store.py`, `tenant_auth_store.py`, `storage.py`, `firestore_store.py` | SQLite, DynamoDB or Firestore selected by `STORAGE_MODE`, with durable identity/session records and expected-version writes |
 | Rent and lease tracker | `ticketpilot/rent.py`, manager dashboard, `scripts/send_rent_reminders.py` | Private rates, contract terms, monthly dues, payment history and manager reminder digests |
 | Tenant document vault | `documents.py`, `document_store.py`, `document_rag.py`, `document_generation.py`, `static/documents.js` | Occupant-scoped uploads, OCR, manager search with page citations, deletions and move-out retention |
-| Account administration | `tenant_accounts.py`, `scripts/manage_tenants.py` | Explicit provisioning, resets and revocation bound to the selected backend |
+| Account administration | `tenant_accounts.py`, `scripts/manage_tenants.py` | Operator provisioning, fallback resets and revocation. Managers issue one-time recovery codes through the tenant authentication API. |
 | AWS runtime | `Dockerfile.lambda` → `lambda_handler.py` → Mangum → FastAPI | Lambda HTTP-event adaptation and SSM-backed runtime configuration through `aws_secrets.py` |
 | GCP and local HTTP runtime | `Dockerfile.gcp` or `Dockerfile` → Uvicorn → `ticketpilot.api:app` | Shared HTTP application, with the Firestore SDK installed in the GCP image |
 | IT demonstration | `static/index.html`, `api.py`, `cloud_inference.py`, `assistant.py`, `knowledge.py` | NumPy classifier, packaged runbook retrieval and optional owner-requested Bedrock generation |
