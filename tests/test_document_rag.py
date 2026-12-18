@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 from ticketpilot import document_rag as rag
 
 
-def pdf_bytes(pages=1, active=False, password=None):
+def pdf_bytes(pages=1, active=False, password=None, opening_view=False, empty_form=False):
     buffer = io.BytesIO()
     with pikepdf.Pdf.new() as pdf:
         for _ in range(pages):
@@ -18,6 +18,10 @@ def pdf_bytes(pages=1, active=False, password=None):
                                                         BaseFont=pikepdf.Name.Helvetica))
             page.Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=font))
             page.Contents = pdf.make_stream(b"BT /F1 16 Tf 30 300 Td (Lease term expires in June 2029.) Tj ET")
+        if opening_view:
+            pdf.Root.OpenAction = pikepdf.Array([pdf.pages[0].obj, pikepdf.Name.Fit])
+        if empty_form:
+            pdf.Root.AcroForm = pikepdf.Dictionary(Fields=pikepdf.Array())
         if active:
             pdf.Root.OpenAction = pikepdf.Dictionary(S=pikepdf.Name.JavaScript, JS="example")
         pdf.save(buffer, encryption=pikepdf.Encryption(owner="demo-owner", user=password) if password else False)
@@ -30,10 +34,63 @@ def test_native_pdf_reader():
     assert all("June 2029" in p["text"] for p in result)
 
 
-@pytest.mark.parametrize("settings", [{"pages": 9}, {"active": True}, {"password": "demo-user"}])
-def test_reject_pdf_outside_intake_policy(settings):
-    with pytest.raises(rag.DocumentInputError):
+def test_static_pdf_with_opening_view_and_empty_form():
+    result = rag.extract_pages(pdf_bytes(opening_view=True, empty_form=True), "application/pdf")
+    assert "June 2029" in result[0]["text"]
+
+
+@pytest.mark.parametrize(("settings", "message"), [
+    ({"pages": 9}, "1 to 8 pages"),
+    ({"active": True}, "interactive content"),
+    ({"password": "demo-user"}, "password-protected"),
+])
+def test_reject_pdf_outside_intake_policy(settings, message):
+    with pytest.raises(rag.DocumentInputError, match=message):
         rag.extract_pages(pdf_bytes(**settings), "application/pdf")
+
+
+def test_link_and_nonempty_form_still_rejected():
+    for field in (
+        {"Annots": pikepdf.Array([pikepdf.Dictionary(
+            Subtype=pikepdf.Name.Link, A=pikepdf.Dictionary(S=pikepdf.Name.URI, URI="https://example.invalid")
+        )])},
+        {"AcroForm": pikepdf.Dictionary(Fields=pikepdf.Array([pikepdf.Dictionary(FT=pikepdf.Name.Tx)]))},
+    ):
+        buffer = io.BytesIO()
+        with pikepdf.open(io.BytesIO(pdf_bytes())) as pdf:
+            for key, value in field.items():
+                target = pdf.pages[0].obj if key == "Annots" else pdf.Root
+                target["/" + key] = value
+            pdf.save(buffer)
+        with pytest.raises(rag.DocumentInputError, match="interactive content"):
+            rag.extract_pages(buffer.getvalue(), "application/pdf")
+
+
+def test_blank_pdf_has_actionable_error():
+    langs = Path(os.getenv("TESSDATA_PREFIX", ".missing-tessdata"))
+    if not all((langs / f"{k}.traineddata").is_file() for k in ("eng", "fil")):
+        pytest.skip("Install the OCR language packs to check blank pages.")
+    buffer = io.BytesIO()
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.save(buffer)
+    with pytest.raises(rag.DocumentInputError, match="No readable text"):
+        rag.extract_pages(buffer.getvalue(), "application/pdf")
+
+
+@pytest.mark.parametrize(("fmt", "mime"), [("JPEG", "image/jpeg"), ("PNG", "image/png"), ("PDF", "application/pdf")])
+def test_full_resolution_phone_scan(fmt, mime):
+    langs = Path(os.getenv("TESSDATA_PREFIX", ".missing-tessdata"))
+    if not all((langs / f"{k}.traineddata").is_file() for k in ("eng", "fil")):
+        pytest.skip("Install the OCR language packs to check large scans.")
+    image = Image.new("RGB", (4032, 3024), "white")
+    ImageDraw.Draw(image).text((150, 250), "Fictional lease expires in 2029.",
+                               font=ImageFont.load_default(size=160), fill="black")
+    buffer = io.BytesIO()
+    image.save(buffer, fmt)
+    assert len(buffer.getvalue()) < rag.MAX_UPLOAD_BYTES
+    result = rag.extract_pages(buffer.getvalue(), mime)
+    assert "2029" in result[0]["text"]
 
 
 @pytest.mark.parametrize(("data", "kind"), [(b"not an image", "image/jpeg"), (b"%PDF-x", "image/png"),

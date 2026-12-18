@@ -4,16 +4,57 @@ import json
 import math
 import os
 import sys
+from enum import IntEnum
 
 MAX_BYTES = 3 * 1024 * 1024
 MAX_PAGES = 8
-MAX_PIXELS = 12_000_000
+MAX_PIXELS = 24_000_000
+MAX_PAGE_POINTS = 14_400
+OCR_EDGE = 2300
 MAX_RENDER_PIXELS = 3_000_000
 MAX_TEXT = 40_000
 
 
+class ExitCode(IntEnum):
+    INVALID = 2
+    RUNTIME_UNAVAILABLE = 3
+    PASSWORD = 4
+    PAGE_LIMIT = 5
+    ACTIVE_PDF = 6
+    IMAGE_DIMENSIONS = 7
+    PDF_DIMENSIONS = 8
+    NO_TEXT = 9
+    TEXT_LIMIT = 10
+    PROCESSING_LIMIT = 11
+    ANIMATED_IMAGE = 12
+
+
+class Rejected(ValueError):
+    def __init__(self, code):
+        self.code = code
+
+
 class RuntimeMissing(Exception):
     pass
+
+
+def local_page_view(value, pages):
+    """Allow a catalog opening view that only selects a real page and zoom."""
+    import pikepdf
+
+    if (not isinstance(value, pikepdf.Array) or len(value) < 2
+            or getattr(value[0], "objgen", None) not in pages):
+        return False
+    value_counts = {"/Fit": 0, "/FitB": 0, "/FitH": 1, "/FitBH": 1, "/FitV": 1,
+                    "/FitBV": 1, "/FitR": 4, "/XYZ": 3}
+    if not isinstance(value[1], pikepdf.Name):
+        return False
+    mode = str(value[1])
+    if mode not in value_counts or len(value) != 2 + value_counts[mode]:
+        return False
+    from decimal import Decimal
+    return all(item is None or (type(item) in (int, Decimal) and math.isfinite(item))
+               for item in list(value)[2:])
 
 
 def check_pdf(data):
@@ -23,11 +64,18 @@ def check_pdf(data):
                  "/SubmitForm", "/GoToR", "/GoToE", "/ImportData", "/Rendition"}
     def inspect(value, level=0):
         if level > 30:
-            raise ValueError()
+            raise Rejected(ExitCode.PROCESSING_LIMIT)
         if isinstance(value, (pikepdf.Dictionary, pikepdf.Stream)):
             for key, child in value.items():
+                if value.objgen == root_id:
+                    if key == "/OpenAction" and local_page_view(child, page_ids):
+                        continue
+                    if key == "/AcroForm" and isinstance(child, pikepdf.Dictionary) and set(child.keys()) == {"/Fields"}:
+                        fields = child["/Fields"]
+                        if isinstance(fields, pikepdf.Array) and len(fields) == 0:
+                            continue
                 if key in forbidden or (isinstance(child, pikepdf.Name) and str(child) in forbidden):
-                    raise ValueError()
+                    raise Rejected(ExitCode.ACTIVE_PDF)
                 # All indirect objects are visited independently, including cyclic references.
                 if not getattr(child, "is_indirect", False):
                     inspect(child, level + 1)
@@ -35,20 +83,32 @@ def check_pdf(data):
             for child in value:
                 if not getattr(child, "is_indirect", False):
                     inspect(child, level + 1)
-    with pikepdf.open(io.BytesIO(data), attempt_recovery=False) as doc:
-        if doc.is_encrypted or not 1 <= len(doc.pages) <= MAX_PAGES or len(doc.objects) > 8000:
-            raise ValueError()
-        for obj in doc.objects:
-            inspect(obj)
+
+    try:
+        with pikepdf.open(io.BytesIO(data), attempt_recovery=False) as doc:
+            if doc.is_encrypted:
+                raise Rejected(ExitCode.PASSWORD)
+            if not 1 <= len(doc.pages) <= MAX_PAGES:
+                raise Rejected(ExitCode.PAGE_LIMIT)
+            if len(doc.objects) > 8000:
+                raise Rejected(ExitCode.PROCESSING_LIMIT)
+            root_id = doc.Root.objgen
+            page_ids = {page.obj.objgen for page in doc.pages}
+            for obj in doc.objects:
+                inspect(obj)
+    except pikepdf.PasswordError:
+        raise Rejected(ExitCode.PASSWORD) from None
 
 
 def read_scan(im):
     from PIL import ImageOps
     import tesserocr
     if im.width * im.height > MAX_PIXELS or min(im.size) < 16:
-        raise ValueError()
-    # A phone picture can contain 12MP. Downsample before sending pixels to Tesseract.
-    im.thumbnail((2300, 2300))
+        raise Rejected(ExitCode.IMAGE_DIMENSIONS)
+    # Use a reduced JPEG decode when available and cap the image sent to OCR.
+    if im.format == "JPEG" and max(im.size) > OCR_EDGE:
+        im.draft("L", (OCR_EDGE // 2, OCR_EDGE // 2))
+    im.thumbnail((OCR_EDGE, OCR_EDGE))
     im = ImageOps.exif_transpose(im).convert("L")
     path = os.getenv("TESSDATA_PREFIX")
     if not path:
@@ -65,22 +125,32 @@ def read_pages(data, media_type):
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     if media_type in ("image/jpeg", "image/png"):
-        with Image.open(io.BytesIO(data)) as im:
-            if im.format != {"image/png": "PNG", "image/jpeg": "JPEG"}[media_type] or getattr(im, "n_frames", 1) != 1:
-                raise ValueError()
-            im.verify()
-        with Image.open(io.BytesIO(data)) as im:
-            yield read_scan(im)
+        try:
+            with Image.open(io.BytesIO(data)) as im:
+                if im.format != {"image/png": "PNG", "image/jpeg": "JPEG"}[media_type]:
+                    raise Rejected(ExitCode.INVALID)
+                if getattr(im, "n_frames", 1) != 1:
+                    raise Rejected(ExitCode.ANIMATED_IMAGE)
+                if im.width * im.height > MAX_PIXELS or min(im.size) < 16:
+                    raise Rejected(ExitCode.IMAGE_DIMENSIONS)
+                im.verify()
+            with Image.open(io.BytesIO(data)) as im:
+                yield read_scan(im)
+        except Image.DecompressionBombError:
+            raise Rejected(ExitCode.IMAGE_DIMENSIONS) from None
         return
     import pypdfium2 as pdfium
     check_pdf(data)
     with pdfium.PdfDocument(data) as doc:
         for page in doc:
             try:
+                width, height = page.get_size()
+                if not (2 <= width <= MAX_PAGE_POINTS and 2 <= height <= MAX_PAGE_POINTS):
+                    raise Rejected(ExitCode.PDF_DIMENSIONS)
                 textpage = page.get_textpage()
                 try:
                     if textpage.count_chars() > MAX_TEXT:
-                        raise ValueError()
+                        raise Rejected(ExitCode.TEXT_LIMIT)
                     text = textpage.get_text_bounded()
                 finally:
                     textpage.close()
@@ -88,9 +158,6 @@ def read_pages(data, media_type):
                 # Use visible page OCR on every page with images to capture the scanned terms.
                 has_images = any(True for _ in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE], max_depth=10))
                 if len(text.strip()) < 12 or has_images:
-                    width, height = page.get_size()
-                    if not (2 <= width <= 4000 and 2 <= height <= 4000):
-                        raise ValueError()
                     scale = min(2.4, math.sqrt(MAX_RENDER_PIXELS / (width * height)))
                     bitmap = page.render(scale=scale, grayscale=True)
                     try:
@@ -119,18 +186,22 @@ def run():
         text = "\n".join(" ".join(line.split()) for line in text.replace("\x00", "").splitlines() if line.strip())
         total += len(text)
         if total > MAX_TEXT:
-            raise ValueError()
+            raise Rejected(ExitCode.TEXT_LIMIT)
         if text:
             pages.append({"page": index, "text": text})
     if not pages or not any(any(c.isalnum() for c in p["text"]) for p in pages):
-        raise ValueError()
+        raise Rejected(ExitCode.NO_TEXT)
     sys.stdout.buffer.write(json.dumps(pages, ensure_ascii=False).encode("utf-8"))
 
 
 if __name__ == "__main__":
     try:
         run()
+    except Rejected as error:
+        sys.exit(error.code)
     except (ImportError, RuntimeMissing):
-        sys.exit(3)
+        sys.exit(ExitCode.RUNTIME_UNAVAILABLE)
+    except MemoryError:
+        sys.exit(ExitCode.PROCESSING_LIMIT)
     except Exception:
-        sys.exit(2)
+        sys.exit(ExitCode.INVALID)

@@ -1,6 +1,6 @@
 # Deployment status
 
-December 11, 2026 checkpoint. AWS Singapore is serving Resident Ledger with the tenant vault, manager-assisted password recovery and embedded CloudWatch metrics. The two known GCP URLs continued to return HTTP 503 after the recorded pause. Authenticated status commands refresh these observations.
+December 18, 2026 checkpoint. AWS Singapore is serving Resident Ledger with the updated scan reader, tenant vault, manager-assisted password recovery and embedded CloudWatch metrics. The two known GCP URLs continued to return HTTP 503 after the recorded pause. Authenticated status commands refresh these observations.
 
 | Environment | Accepted configuration | Recorded validation | Retained state |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ December 11, 2026 checkpoint. AWS Singapore is serving Resident Ledger with the 
 
 | Provider | Image digest |
 | --- | --- |
-| AWS | `sha256:c9fe15a3f864f02fd99d68c33a9467b9b1914471f548f9663233c29e16537f24` |
+| AWS | `sha256:3ac817570d07e3a6747d299acdf34b0a02fc323df517ffcb803b2965dea170c4` |
 | GCP | `sha256:36361c401d556b44c608be7694afcd784399316e27e601f9a165d833f4209472` |
 
 GCP revision `ticketpilot-apartments-00002-s9x` was Ready with 100% traffic during hosted acceptance. Its enabled configuration used 1 vCPU, 512 MiB and automatic min0/max1. The subsequent pause changed only the existing service's scaling configuration. Image, database, eight accounts, secrets and Terraform state were retained.
@@ -23,6 +23,8 @@ The December 10 release passed 513 local Python tests, real scan OCR, a fictiona
 The December 11 recovery release passed 521 local Python tests, the fictional mobile tenant and manager Chrome workflow, and Lambda emulation. Terraform updated the portal and retention Lambda to the same image digest. Live checks confirmed HTTP 200, both recovery screens and manager-only access to the recovery directory. End-to-end redemption used fictional local accounts. [Release CI](https://github.com/rishchaw/resident-ledger/actions/runs/48703817079)
 
 The December 11 manager observability release passed 540 local Python tests, the Chrome manager workflow and the Lambda image check. The live AWS manager endpoint returned sample data for all nine CloudWatch series in the 24-hour view and denied anonymous requests. The GCP collector returned all six historical series through Cloud Monitoring. The paused GCP deployment retains its previous image.
+
+The December 18 scan reader update passed 546 local Python tests and Lambda emulation. The live AWS manager portal accepted a fictional 4032 by 3024 image-only PDF with a passive opening view and an empty form dictionary. OCR returned the expected cited text, the downloaded original matched byte for byte, and deletion removed it from search. The Terraform plan updated the portal and retention Lambda images.
 
 ## Validation and release evidence
 

@@ -4,6 +4,14 @@
 
 **Manager dashboard.** Unlock the dashboard and choose **Tenant documents**. Select the unit before uploading a contract, cheque or renewal letter. Manager uploads start private. Select **Share this file with the current tenant** to give that occupant read access. Confirm the unit and sharing choice before uploading. Choose **Download** to open an original through the authenticated application. **Remove** withdraws the original and its searchable text.
 
+## If an upload is rejected
+
+The portal accepts PDF, JPG or PNG up to 3 MiB. A PDF can have up to eight pages. A still JPEG or PNG can have up to 24 megapixels (6000 by 4000 pixels). The original is stored as uploaded, and the reader reduces image resolution for OCR.
+
+- An encrypted PDF needs an unlocked copy.
+- A PDF with an interactive form, external link or embedded file needs a static export. A local print-to-PDF copy often works. Keep the original separately if it carries a digital signature.
+- A scan with no readable text needs a clearer, upright copy. Re-export a damaged PDF or split a long PDF into smaller files before trying again.
+
 ## Find a document
 
 In **Ask about tenant documents**, select a unit or search all units, and select current, former or all tenancies. Ask a focused question such as “When does the lease for Unit 1A expire?” Read the quotation, tenancy status and page number. Open the citation to verify dates, amounts and handwriting against the signed original. Poor scans can produce incorrect characters or no readable text. Split long scans and use a legible, upright copy if the intake limits are reached.

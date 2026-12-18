@@ -12,10 +12,25 @@ from collections import Counter
 from pathlib import Path
 
 from ticketpilot.document_generation import RELATED, tokens
+from ticketpilot.document_reader import ExitCode, MAX_BYTES, MAX_PAGES, MAX_PIXELS
 
-MAX_UPLOAD_BYTES = 3 * 1024 * 1024
+MAX_UPLOAD_BYTES = MAX_BYTES
 _SIGNATURES = {"application/pdf": b"%PDF-", "image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG\r\n\x1a\n"}
 _OCR_SLOT = threading.BoundedSemaphore(1)
+
+
+_SCAN_ERRORS = {
+    ExitCode.INVALID: "The file could not be read. Open it on your device and export a fresh PDF, JPEG or PNG copy.",
+    ExitCode.PASSWORD: "This PDF is password-protected or encrypted. Upload an unlocked copy.",
+    ExitCode.PAGE_LIMIT: f"A PDF must contain 1 to {MAX_PAGES} pages. Split longer documents into parts.",
+    ExitCode.ACTIVE_PDF: "This PDF contains a form, link, attachment or other interactive content. Export a static PDF copy and retry.",
+    ExitCode.IMAGE_DIMENSIONS: f"Use an image of up to {MAX_PIXELS // 1_000_000} megapixels and at least 16 pixels on each edge.",
+    ExitCode.PDF_DIMENSIONS: "A PDF page has unsupported dimensions. Export it at the original paper size and retry.",
+    ExitCode.NO_TEXT: "No readable text was found. Use a clear, upright scan with all text visible.",
+    ExitCode.TEXT_LIMIT: "The extracted text exceeds the search limit. Split the document into smaller parts.",
+    ExitCode.PROCESSING_LIMIT: "This scan is too complex to process. Split it into parts or reduce the scan resolution.",
+    ExitCode.ANIMATED_IMAGE: "The image contains multiple frames. Export a single still JPEG or PNG.",
+}
 
 
 class DocumentInputError(ValueError):
@@ -49,10 +64,14 @@ def extract_pages(data: bytes, media_type: str) -> list[dict]:
         raise DocumentProcessingUnavailable("Document processing is temporarily unavailable.") from None
     finally:
         _OCR_SLOT.release()
-    if result.returncode == 3:
+    if result.returncode == ExitCode.RUNTIME_UNAVAILABLE:
         raise DocumentProcessingUnavailable("The OCR runtime needs configuration.")
-    if result.returncode or len(result.stdout) > 500_000:
-        raise DocumentInputError("Upload a readable, static PDF or image. Split long documents into smaller files.")
+    if result.returncode < 0:
+        raise DocumentInputError(_SCAN_ERRORS[ExitCode.PROCESSING_LIMIT])
+    if result.returncode:
+        raise DocumentInputError(_SCAN_ERRORS.get(result.returncode, _SCAN_ERRORS[ExitCode.INVALID]))
+    if len(result.stdout) > 500_000:
+        raise DocumentInputError(_SCAN_ERRORS[ExitCode.TEXT_LIMIT])
     try:
         return json.loads(result.stdout)
     except (UnicodeError, ValueError):
