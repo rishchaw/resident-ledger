@@ -6,11 +6,13 @@ Resident Ledger brings service requests, rent schedules, lease records and priva
 
 The `TICKETPILOT.cmd` launcher, Python package and cloud resources retain their original identifiers so existing deployments can continue to use the same URLs, records and Terraform state.
 
+<a href="docs/images/tenant-login.png"><img src="docs/images/tenant-login.png" width="840" alt="Resident Ledger tenant sign-in page with English and Filipino language options" /></a>
+
 ## Application
 
 - Eight approved tenant accounts with unit-scoped access and manager-assisted password recovery. [Tenant access guide](docs/TENANT_ACCESS.md#help-a-tenant-who-forgot-their-password)
 - Private concern tracking, tenant replies and reopening after a resolution.
-- Manager-reviewed priority, assignments and tenant-visible updates, with separate internal notes.
+- A searchable concern queue with quick filters for urgent and new reports. Managers can assign work, post tenant updates and keep separate internal notes.
 - Manager-only per-unit rent rates, contract dates and monthly payment timelines, including full and partial payments.
 - Configurable SMTP reminder digests for rent due dates, overdue balances and lease milestones.
 - Tenant and manager scan uploads with owner-scoped downloads, manager-controlled sharing, credential changes and occupant handover.
@@ -43,7 +45,7 @@ Screenshots use fictional concerns, leases and payments from the isolated browse
 
 [![Resident Ledger document assistant with a cited lease page](docs/images/resident-ledger-demo.png)](https://github.com/rishchaw/resident-ledger/releases/download/v2.1.0/resident-ledger-demo.mp4)
 
-The captioned demo uses a fictional building and shows tenant uploads, the manager queue, rent schedules, page citations and scan removal.
+The captioned v2.1 walkthrough shows an earlier layout. It uses a fictional building and shows tenant uploads, the manager queue, rent schedules, page citations and scan removal.
 
 ## Architecture
 

@@ -202,7 +202,7 @@ def seed_examples(x_admin_token: str | None = Header(default=None)):
 
 
 PORTAL_STATIC = ROOT / "ticketpilot" / "static"
-PORTAL_ASSETS = ("apartments.css", "apartments.js", "tenant-login.js", "documents.js", "observability.js")
+PORTAL_ASSETS = ("apartments.css", "apartments.js", "tenant-login.js", "documents.js", "observability.js", "courtyard.svg")
 
 
 @lru_cache(maxsize=2)
@@ -274,6 +274,11 @@ def document_script():
 @app.get("/assets/observability.js", include_in_schema=False)
 def observability_script():
     return portal_asset("observability.js", "text/javascript")
+
+
+@app.get("/assets/courtyard.svg", include_in_schema=False)
+def courtyard_illustration():
+    return portal_asset("courtyard.svg", "image/svg+xml")
 
 
 @app.get("/assets/apartments.css", include_in_schema=False)

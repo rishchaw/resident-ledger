@@ -1,8 +1,57 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Sign in to your Resident Ledger tenant account."><meta name="referrer" content="no-referrer"><title>Resident Ledger | Tenant sign in</title><link rel="stylesheet" href="/assets/apartments.css"><script src="/assets/tenant-login.js" defer></script></head>
-<body class="login-page"><header><div class="masthead"><a class="brand" href="/tenant/login"><span class="brand-icon" aria-hidden="true">R</span><span><strong>Resident Ledger</strong><small data-t="tenantCare">Tenant care</small></span></a><div class="header-actions"><label for="loginLanguage" class="sr-only">Language / Wika</label><select id="loginLanguage"><option value="en">English</option><option value="fil">Filipino / Taglish</option></select><a href="/manager" data-t="manager">Manager</a></div></div></header>
-<main><noscript>Please enable JavaScript to sign in. Contact building management if you need help.</noscript><section class="card login"><div id="tenantLoginIntro" class="intro"><h1 data-t="heading">Tenant sign in</h1><p data-t="intro">Use the account given to you by building management to report and track your concerns.</p></div><div id="tenantLoginMessage" role="status" aria-live="polite"></div><form id="tenantLoginForm" method="post"><label><span data-t="username">Username</span><input id="tenantUsername" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required></label><label><span data-t="password">Password</span><input id="tenantPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required></label><button type="submit" id="tenantSignIn" data-t="signIn">Sign in</button><button type="button" id="openRecovery" class="secondary" data-t="forgot">Forgot password?</button></form>
-<form id="tenantRecoveryForm" method="post" aria-labelledby="tenantRecoveryHeading" hidden>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Report apartment concerns, track updates and manage private documents.">
+  <meta name="referrer" content="no-referrer">
+  <title>Resident Ledger | Tenant sign in</title>
+  <link rel="stylesheet" href="/assets/apartments.css">
+  <script src="/assets/tenant-login.js" defer></script>
+</head>
+<body class="login-page">
+<header>
+  <div class="masthead">
+    <a class="brand" href="/tenant/login">
+      <span class="brand-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18M5 21V6l9-3v18m0-14 5 2v12M9 8v1m0 3v1m0 4v4m8-9v1m0 3v1"/></svg></span>Resident Ledger
+    </a>
+    <div class="header-actions">
+      <label class="language">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2M4 8q1 5 7 8M12 5q-1 9-9 12m9 4 5-12 5 12m-8-4h6"/></svg><span class="sr-only">Language / Wika</span>
+        <select id="loginLanguage">
+          <option value="en">English</option><option value="fil">Filipino</option>
+        </select>
+      </label>
+      <a href="/manager" data-t="manager">Manager</a>
+    </div>
+  </div>
+</header>
+<main>
+<noscript>Please enable JavaScript to sign in. Contact building management if you need help.</noscript>
+<section class="entry card">
+  <div class="courtyard" aria-hidden="true"><img src="/assets/courtyard.svg" alt="" width="520" height="560"></div>
+  <div class="login">
+    <div id="tenantLoginIntro" class="intro">
+      <h1 data-t="heading">Tenant sign in</h1>
+      <p data-t="intro">Use your building account to report concerns, track updates and share documents.</p>
+    </div>
+    <div id="tenantLoginMessage" role="status" aria-live="polite"></div>
+    <form id="tenantLoginForm" method="post">
+      <label for="tenantUsername" data-t="username">Username</label>
+      <div class="input-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2q0-5 8-5t8 5v2"/></svg><input id="tenantUsername" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required></div>
+      <div class="password-label">
+        <label for="tenantPassword" data-t="password">Password</label>
+        <button type="button" id="openRecovery" class="text-button" data-t="forgot">Forgot password?</button>
+      </div>
+      <div class="input-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14q1 0 1 1v9q0 1-1 1H5q-1 0-1-1v-9q0-1 1-1m7 4v3"/></svg>
+        <input id="tenantPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+        <button id="showPassword" type="button" aria-controls="tenantPassword" aria-pressed="false">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span class="sr-only" data-t="showPassword">Show password</span>
+        </button>
+      </div>
+      <button type="submit" id="tenantSignIn"><span data-t="signIn">Sign in</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    </form>
+    <form id="tenantRecoveryForm" method="post" aria-labelledby="tenantRecoveryHeading" hidden>
   <h1 id="tenantRecoveryHeading" data-t="recoveryHeading">Reset your password</h1>
   <p id="recoveryInstructions" data-t="recoveryInstructions">Contact building management privately to get a recovery code. Enter it within 15 minutes and choose a new password.</p>
   <label for="tenantRecoveryCode"><span data-t="recoveryCode">Recovery code</span>
@@ -17,4 +66,11 @@
   <p class="fine" id="recoveryPasswordHelp" data-t="recoveryPasswordHelp">Use at least 15 characters. Keep your password private.</p>
   <button type="submit" id="tenantResetPassword" data-t="resetPassword">Save new password</button>
   <button type="button" id="backToSignIn" class="secondary" data-t="backToSignIn">Back to sign in</button>
-</form></section><footer>Resident Ledger <span data-t="footer">English / Filipino &middot; Updates from management</span></footer></main></body></html>
+</form>
+    <p class="access-note"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg><span data-t="accountHelp">Need an account? Contact building management.</span></p>
+  </div>
+</section>
+<footer><span>Resident Ledger</span><span data-t="footer">English / Filipino · Updates from management</span></footer>
+</main>
+</body>
+</html>

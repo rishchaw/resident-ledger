@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 560" fill="none">
+  <title>Sunlit apartment courtyard</title>
+  <defs>
+    <linearGradient id="sky" x2="0.3" y2="1">
+      <stop stop-color="#ffbf42"/><stop offset="1" stop-color="#ffe6a0"/>
+    </linearGradient>
+    <g id="door">
+      <path fill="#38393a" d="M0 0h50v69H0z"/>
+      <path fill="#606365" d="M3 3h18L3 29zm24 0h20v11L27 42z"/>
+      <path stroke="#fff0d0" stroke-width="3" d="M0 21h50M25 0v69"/>
+    </g>
+    <g id="floor">
+      <path fill="#fffbec" d="M0 0h181v92H0z"/>
+      <path fill="#edc48e" d="M0 0h181v10H55L0 78z"/>
+      <use href="#door" x="20" y="16"/><use href="#door" x="108" y="16"/>
+      <path fill="#db682d" d="M71 61h12l-2 11h-8z"/>
+      <path stroke="#45472f" stroke-width="4" stroke-linecap="round" d="M77 59v-14m0 11-7-9m7 8 7-12"/>
+      <path stroke="#343337" stroke-width="2" d="M0 48h181M2 48v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24m10-24v24"/>
+      <path fill="#fff6de" d="M-4 72h190v20H-4z"/>
+      <path fill="#ffdca0" d="M-4 87h190v5H-4z"/>
+    </g>
+    <g id="wing">
+      <path fill="#ce572b" d="M0 0h91v406H0z"/>
+      <path fill="#773720" d="M0 0h91v18H24L0 88z"/>
+      <path stroke="#853d29" stroke-width="13" stroke-dasharray="48 44" d="M32 33v335M56 33v335"/>
+    </g>
+    <g id="palm">
+      <path fill="#383430" d="M-9 330Q22 138-2 0h5q30 172 8 330z"/>
+      <path fill="#333631" d="M0 0Q-98-55-134 47l48-31-2 10 34-19-4 10Q-22 0 0 4Q-44 4-81 99l40-42-4 16 28-48-1 13L0 6l21 83 3-24 9 20Q37 20 5 5q48 4 93 60L88 39l27 20Q92-5 16 0q48-16 108-1-38-53-106-17 21-25 48-38-45-6-65 44-7-62-80-63l39 23-14-1z"/>
+    </g>
+    <g id="cloud" fill="#fff0bd">
+      <path d="M0 15Q3 4 21 6q28-40 58-3 19-5 26 7h16l2 5z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h520v560H0z"/>
+  <circle cx="355" cy="131" r="80" fill="#fff4c5"/>
+  <use href="#cloud" x="20" y="118"/><use href="#cloud" x="402" y="165"/>
+  <path stroke="#683c28" stroke-width="2.3" stroke-linecap="round" d="M184 91q10-2 15 6 3-10 14-12m8-20q8-1 12 4 3-7 12-8m-5 52q7-1 11 4 3-7 12-8"/>
+  <path fill="#e88f31" d="M0 350l80-23v-44h66v54h207v-41h56v-24h68v-39h43v327H0z"/>
+  <path fill="#9c482b" d="M-12 298h140v239H-12z"/>
+  <path fill="#ffc05a" d="M-12 309h112v224H-12z"/>
+  <path stroke="#8b3b28" stroke-width="15" stroke-dasharray="22 16" d="M0 345h96M0 409h96M0 473h96"/>
+  <path fill="#ef8b30" d="M376 213h144v330H376z"/>
+  <path fill="#ffdd9c" d="M384 208h136v18H384z"/>
+  <path stroke="#8b3b28" stroke-width="22" stroke-dasharray="34 21" d="M384 256h132M384 320h132M384 384h132"/>
+  <use href="#wing" x="108" y="187"/>
+  <path fill="#ff9d31" d="M99 178h105v15H99zM126 155h68v23h-68z"/>
+  <path fill="#fff8dd" d="M190 163h197v386H190zM181 149h217v16H181z"/>
+  <path fill="#df8b4f" d="M190 165h197v13H190z"/>
+  <use href="#floor" x="198" y="179"/><use href="#floor" x="198" y="271"/><use href="#floor" x="198" y="363"/>
+  <path fill="#edc48e" d="M198 455h181v11H253l-55 67z"/>
+  <path fill="#453d37" d="M263 537v-42a25 25 0 0 1 50 0v42z"/>
+  <path stroke="#f3b663" stroke-width="2" d="M288 471v66m-23-42h46"/>
+  <path fill="#ffd079" d="M222 486h13v23h-13zm119 0h13v23h-13z"/>
+  <use href="#palm" transform="translate(51 216) scale(1.04)"/>
+  <use href="#palm" transform="translate(468 300) scale(-.82 .82)"/>
+  <path fill="#6d6630" d="M0 491q20-87 82-24 60-41 83 25 65-16 72 48H0zm351 47q-3-61 62-61 10-68 63-27 22-54 44-49v137z"/>
+  <path fill="#333633" d="M0 508q58-66 106 2 64-31 82 32h198q2-61 50-50 39-48 84-10v78H0z"/>
+  <path fill="#ffe6b3" d="M153 532h271l35 28H118z"/>
+  <path fill="#e89c53" d="M153 532h124l-42 28H118z"/>
+</svg>

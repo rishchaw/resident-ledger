@@ -15,6 +15,7 @@
         root.replaceChildren();
         root.hidden = true;
         toggle.setAttribute("aria-expanded", "false");
+        if (!isManager) tenantTool("jumpToReport");
     }
     document.addEventListener("close-vault", close);
 
@@ -37,8 +38,8 @@
         return result;
     }
 
-    function button(title, action) {
-        const item = node("button", title, "secondary");
+    function button(title, action, kind = "secondary") {
+        const item = node("button", title, kind);
         item.type = "button";
         item.onclick = () => run(item, action);
         return item;
@@ -94,6 +95,8 @@
             const share = document.createElement("input");
             share.type = "checkbox";
             box.append(field(label("Choose a PDF, JPG or PNG, up to 3 MiB", "Pumili ng PDF, JPG o PNG, hanggang 3 MiB"), file));
+            box.append(node("p", label("PDFs can have up to 8 pages. Use a clear scan or a static export.",
+                "Hanggang 8 pahina ang PDF. Gumamit ng malinaw na scan o static na PDF."), "fine"));
             if (isManager) box.append(field("Share this file with the current tenant", share));
             box.append(button(label("Upload scan", "I-upload ang scan"), async () => {
                 const selected = file.files[0];
@@ -107,9 +110,9 @@
                     "X-Share-With-Tenant": String(isManager && share.checked)});
                 await reload();
                 feedback(label("Document saved and searchable.", "Na-save na ang dokumento at makikita na ito sa search ng manager."));
-            }));
+            }, "primary"));
         }
-        if (!documents.length) box.append(node("p", label("No documents on file.", "Wala pang dokumento.")));
+        if (!documents.length) box.append(node("p", label("No documents on file.", "Wala pang dokumento."), "empty"));
         for (const doc of documents) {
             const row = node("div", undefined, "update");
             row.append(node("strong", doc.filename));
@@ -124,7 +127,7 @@
                     await request(path, "DELETE");
                     await reload();
                     feedback(label("Document removed.", "Naalis na ang dokumento."));
-                }));
+                }, "secondary danger"));
             }
             box.append(row);
         }
@@ -150,8 +153,17 @@
         answer.setAttribute("aria-live", "polite");
         box.append(button("Ask", async () => {
             answer.replaceChildren();
+            if (!question.value.trim()) {
+                question.focus();
+                throw new Error("Enter a question about the documents.");
+            }
+            feedback("Searching documents…");
             const result = await json("manage/documents/ask", {question: question.value.trim(), unit: scope.value || null,
                 status: status.value, generate: generate.checked});
+            feedback("");
+            if (!result.sources.length && result.mode === "extractive") {
+                answer.append(node("p", "No matches found. Try a different question or a wider search.", "empty"));
+            }
             if (result.mode !== "extractive") answer.append(node("p", result.answer));
             if (result.generation_notice) answer.append(node("small", result.generation_notice));
             for (const [index, source] of result.sources.entries()) {
@@ -161,7 +173,7 @@
                 citation.append(node("blockquote", source.quote), button(title, () => download(source)));
                 answer.append(citation);
             }
-        }), answer);
+        }, "primary"), answer);
     }
 
     async function open() {
@@ -171,12 +183,24 @@
         const heading = node(isManager ? "h2" : "h3", isManager ? "Tenant documents" : label("Document library", "Mga naka-save na dokumento"));
         const notice = document.createElement("p");
         notice.setAttribute("role", "status");
-        root.append(heading, button(label("Close", "Isara"), close), notice);
+        const bar = node("div", undefined, "section-head");
+        heading.tabIndex = -1;
+        bar.append(heading, button(label("Close", "Isara"), () => {
+            if (isManager) returnToQueue();
+            else close();
+            toggle.focus();
+        }));
+        root.append(bar, notice);
+        if (!isManager) tenantTool("openTenantDocuments");
+        heading.focus({preventScroll: true});
+        root.scrollIntoView({block: "start"});
+        feedback(label("Loading documents…", "Kinukuha ang mga dokumento…"));
         const library = document.createElement("section");
         root.append(library);
         if (!isManager) {
             async function loadTenant() {
                 const data = await request("documents");
+                feedback("");
                 library.replaceChildren();
                 filePanel(library, data.documents, tenantSession.tenant.unit, true, loadTenant);
             }
@@ -187,35 +211,54 @@
         const unit = document.createElement("select");
         unit.id = "documentUnit";
         unit.append(...directory.units.map(u => option(u, "Unit " + u)));
-        root.insertBefore(field("Tenant unit", unit), library);
+        const picker = node("div", undefined, "document-picker");
+        picker.append(field("Tenant unit", unit), button("Search documents", () => {
+            assistant.scrollIntoView({block: "start"});
+            assistant.querySelector("textarea")?.focus({preventScroll: true});
+        }));
+        root.insertBefore(picker, library);
         const assistant = node("section", undefined, "document-search");
-        root.append(assistant);
+        const endTenancy = node("div");
+        root.append(assistant, endTenancy);
         let selection = 0;
         async function loadManager() {
             const n = ++selection;
             const selected = unit.value;
             library.replaceChildren();
             assistant.replaceChildren();
+            endTenancy.replaceChildren();
             const data = await request(unitPath(selected));
             if (n !== selection) return;
+            feedback("");
             const occupied = data.occupancies.find(o => o.occupancy_id === data.registered_id && o.status === "active");
             filePanel(library, data.documents, selected, data.login_active && occupied?.occupancy_id, loadManager);
             chat(assistant, directory.units, directory.generation);
             if (data.may_archive) {
                 const day = document.createElement("input");
                 day.type = "date";
-                library.append(field("Actual move-out date", day), button("Record move-out", async () => {
+                const archive = node("div", undefined, "move-out");
+                archive.append(node("h3", "End tenancy"), node("p", "Recording a move-out ends this tenant’s access. Their files remain manager-only until the retention period ends.", "fine"));
+                archive.append(field("Actual move-out date", day), button("Record move-out", async () => {
                     if (!day.value) throw new Error("Choose the move-out date.");
                     if (!window.confirm("End access for the current tenant of Unit " + selected + " and start document retention?")) return;
                     await json(unitPath(selected) + "/" + encodeURIComponent(data.registered_id) + "/move-out", {moved_out_on: day.value});
                     await loadManager();
                     feedback("Move-out recorded. Former tenant files are now manager-only.");
-                }));
+                }, "secondary danger"));
+                endTenancy.append(archive);
             }
         }
         unit.onchange = () => run(unit, loadManager);
         await loadManager();
     }
-    toggle.onclick = () => root.hidden ? run(toggle, open) : close();
+    toggle.onclick = () => {
+        if (isManager) {
+            if (!ownerToken) return;
+            if (!root.hidden) return returnToQueue();
+            showWorkspace("managerDocuments");
+        }
+        if (root.hidden) run(toggle, open);
+        else close();
+    };
     $("language").addEventListener("change", () => { if (!root.hidden) run(toggle, open); });
 })();

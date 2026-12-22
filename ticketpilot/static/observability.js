@@ -80,17 +80,19 @@
         context.textBaseline = "middle";
         for (const value of [0, maximum / 2, maximum]) {
             const y = positionY(value);
-            context.fillStyle = "#62594a";
+            context.fillStyle = "#696660";
             context.fillText(axisLabel(value), 0, y);
-            context.strokeStyle = "#ded7c8";
+            context.strokeStyle = "#e6e3dc";
             context.beginPath();
             context.moveTo(left, y);
             context.lineTo(right, y);
             context.stroke();
         }
 
-        context.strokeStyle = "#805205";
-        context.lineWidth = 2;
+        context.strokeStyle = "#a76002";
+        context.lineWidth = 2.4;
+        context.lineCap = "round";
+        context.lineJoin = "round";
         context.beginPath();
         for (const [index, [timestamp, value]] of points.entries()) {
             const previous = points[index - 1];
@@ -101,7 +103,7 @@
         }
         context.stroke();
 
-        context.fillStyle = "#805205";
+        context.fillStyle = "#a76002";
         for (const [index, [timestamp, value]] of points.entries()) {
             const isolated = (!points[index - 1] || timestamp - points[index - 1][0] > period * 1.15)
                 && (!points[index + 1] || points[index + 1][0] - timestamp > period * 1.15);
@@ -247,6 +249,7 @@
 
     toggle.addEventListener("click", () => {
         if (!ownerToken) return;
+        showWorkspace("managerObservability");
         if (panel.hidden) {
             panel.hidden = false;
             toggle.setAttribute("aria-expanded", "true");
@@ -256,7 +259,7 @@
         $("observabilityHeading").focus({preventScroll: true});
     });
     $("closeObservability").addEventListener("click", () => {
-        close();
+        returnToQueue();
         toggle.focus();
     });
     refresh.addEventListener("click", load);

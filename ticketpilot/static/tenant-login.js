@@ -1,7 +1,9 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const words={tenantCare:["Tenant care","Para sa mga tenant"],manager:["Manager","Management"],heading:["Tenant sign in","Mag-sign in sa tenant portal"],intro:["Use the account given to you by building management to report and track your concerns.","Gamitin ang account na ibinigay ng management para mag-report ng concern at makita ang mga update."],username:["Username","Username"],password:["Password","Password"],signIn:["Sign in","Mag-sign in"],footer:["English / Filipino · Updates from management","English / Filipino · Mga update mula sa management"]};
+const words={tenantCare:["Tenant care","Para sa mga tenant"],manager:["Manager","Management"],heading:["Tenant sign in","Mag-sign in sa tenant portal"],intro:["Use your building account to report concerns, track updates and share documents.","Mag-sign in para mag-report ng concern, tingnan ang mga update at mag-share ng dokumento."],username:["Username","Username"],password:["Password","Password"],signIn:["Sign in","Mag-sign in"],footer:["English / Filipino · Updates from management","English / Filipino · Mga update mula sa management"]};
 Object.assign(words, {
+    accountHelp: ["Need an account? Contact building management.", "Wala pa kayong account? Makipag-ugnayan sa management."],
+    showPassword: ["Show password", "Ipakita ang password"],
     forgot: ["Forgot password?", "Nakalimutan ang password?"],
     recoveryHeading: ["Reset your password", "Mag-set ng bagong password"],
     recoveryInstructions: [
@@ -27,7 +29,12 @@ function message(value, error = true){const root=$("tenantLoginMessage");root.re
 function translate(){document.documentElement.lang=language==="fil"?"fil":"en";document.querySelectorAll("[data-t]").forEach(n=>{if(words[n.dataset.t])n.textContent=words[n.dataset.t][language==="fil"?1:0]})}
 function destination(){const target=new URL("/tenant",location.origin);const p=new URLSearchParams(location.hash.slice(1));const id=p.get("ticket"),key=p.get("key");if(/^apt_[0-9a-f]{32}$/.test(id||"")&&/^[A-Za-z0-9_-]{32,128}$/.test(key||""))target.hash=new URLSearchParams({ticket:id,key}).toString();return target.href}
 $("loginLanguage").onchange=()=>{language=$("loginLanguage").value;try { localStorage.setItem(languageKey, language); } catch {}translate();message("")};
-$("tenantLoginForm").onsubmit=async event=>{event.preventDefault();const button=$("tenantSignIn");button.disabled=true;message("");try{const r=await fetch("/api/tenant/login",{method:"POST",headers:{"Content-Type":"application/json","X-TicketPilot-Login":"1"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({username:$("tenantUsername").value.trim(),password:$("tenantPassword").value})});if(!r.ok){if(r.status===429)throw new Error(phrase("Too many sign-in attempts. Please wait and try again.","Masyado nang maraming sign-in attempt. Maghintay muna bago subukan ulit."));if(r.status===401)throw new Error(phrase("The username or password is incorrect.","Hindi tama ang username o password."));throw new Error(phrase("Sign-in is unavailable. Please contact building management if this continues.","Hindi makapag-sign in ngayon. Kung paulit-ulit ito, makipag-ugnayan sa management."))}const result=await r.json();if(!result?.tenant?.id||!result?.tenant?.unit||!result.csrf_token)throw new Error(phrase("Sign-in could not be completed. Please try again.","Hindi makumpleto ang sign-in. Subukan muli."));$("tenantLoginForm").reset();location.replace(destination())}catch(error){$("tenantPassword").value="";message(error instanceof TypeError?phrase("Could not connect. Please check your connection and try again.","Hindi makakonekta. I-check ang internet connection at subukan ulit."):error.message)}finally{button.disabled=false}};
+function revealPassword(show) {
+    $("tenantPassword").type = show ? "text" : "password";
+    $("showPassword").setAttribute("aria-pressed", String(show));
+}
+$("showPassword").onclick = () => revealPassword($("tenantPassword").type === "password");
+$("tenantLoginForm").onsubmit=async event=>{event.preventDefault();revealPassword(false);const button=$("tenantSignIn");button.disabled=true;message("");try{const r=await fetch("/api/tenant/login",{method:"POST",headers:{"Content-Type":"application/json","X-TicketPilot-Login":"1"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({username:$("tenantUsername").value.trim(),password:$("tenantPassword").value})});if(!r.ok){if(r.status===429)throw new Error(phrase("Too many sign-in attempts. Please wait and try again.","Masyado nang maraming sign-in attempt. Maghintay muna bago subukan ulit."));if(r.status===401)throw new Error(phrase("The username or password is incorrect.","Hindi tama ang username o password."));throw new Error(phrase("Sign-in is unavailable. Please contact building management if this continues.","Hindi makapag-sign in ngayon. Kung paulit-ulit ito, makipag-ugnayan sa management."))}const result=await r.json();if(!result?.tenant?.id||!result?.tenant?.unit||!result.csrf_token)throw new Error(phrase("Sign-in could not be completed. Please try again.","Hindi makumpleto ang sign-in. Subukan muli."));$("tenantLoginForm").reset();location.replace(destination())}catch(error){$("tenantPassword").value="";message(error instanceof TypeError?phrase("Could not connect. Please check your connection and try again.","Hindi makakonekta. I-check ang internet connection at subukan ulit."):error.message)}finally{button.disabled=false}};
 translate();
 
 const recoveryForm = $("tenantRecoveryForm");
@@ -36,6 +43,7 @@ const backToSignIn = $("backToSignIn");
 
 function showTenantRecovery(show) {
     recoveryForm.reset();
+    revealPassword(false);
     $("tenantPassword").value = "";
     recoveryForm.hidden = !show;
     $("tenantLoginForm").hidden = show;

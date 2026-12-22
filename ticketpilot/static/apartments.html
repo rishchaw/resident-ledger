@@ -1,40 +1,278 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Report apartment concerns and follow their progress privately."><meta name="referrer" content="no-referrer"><title>Resident Ledger | Tenant services</title><link rel="stylesheet" href="/assets/apartments.css"><script src="/assets/apartments.js" defer></script><script src="/assets/documents.js" defer></script><script src="/assets/observability.js" defer></script></head>
-<body><header><div class="masthead"><a class="brand" href="/tenant"><span class="brand-icon" aria-hidden="true">R</span><span><strong id="buildingName">Our Apartment</strong><small data-t="tenantCare">Tenant care</small></span></a><div class="header-actions"><label for="language" class="sr-only">Language / Wika</label><select id="language"><option value="en">English</option><option value="fil">Filipino / Taglish</option></select><a id="modeLink" href="/manager">Manager</a></div></div></header>
-<main><noscript>Please enable JavaScript to submit or track concerns. For urgent concerns, contact building management directly.</noscript><div id="globalMessage" role="status" aria-live="polite"></div>
-<section id="tenantView" hidden><div class="intro"><h1 data-t="headline">Tenant portal</h1><p data-t="intro">Send a concern to management or check an existing report.</p></div><aside class="notice" id="buildingNotice" hidden><span class="eyebrow" data-t="noticeLabel">FROM BUILDING MANAGEMENT</span><h2 id="noticeTitle"></h2><p id="noticeMessage"></p><small id="noticeTime"></small></aside>
-<div class="tenant-account toolbar"><span id="tenantIdentity"></span><button id="jumpToTracking" class="text-button" type="button" data-t="jumpToTracking">Track a concern</button><button class="secondary" id="changePasswordToggle" type="button" data-t="signInSettings">Sign-in settings</button><button class="secondary" id="tenantLogout" type="button" data-t="signOut">Sign out</button></div>
-<section id="tenantPasswordPanel" class="card login" hidden><h2 data-t="signInSettings">Sign-in settings</h2><label><span data-t="changeSetting">What would you like to change?</span><select id="tenantCredentialChoice"><option value="password" data-t="changePassword">Change password</option><option value="username" data-t="changeUsername">Change username</option></select></label><form id="tenantPasswordForm"><label><span data-t="currentPassword">Current password</span><input id="tenantCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required></label><label><span data-t="newPassword">New password</span><input id="tenantNewPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><label><span data-t="repeatPassword">Repeat new password</span><input id="tenantRepeatPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><p class="fine" data-t="passwordHelp">Use at least 15 characters. Choose a password you do not use elsewhere.</p><button type="submit" data-t="savePassword">Save password</button></form>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Report apartment concerns, track updates and manage private documents.">
+  <meta name="referrer" content="no-referrer">
+  <title>Resident Ledger | Tenant services</title>
+  <link rel="stylesheet" href="/assets/apartments.css">
+  <script src="/assets/apartments.js" defer></script>
+  <script src="/assets/documents.js" defer></script>
+  <script src="/assets/observability.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="masthead">
+    <a class="brand" href="/tenant">
+      <span class="brand-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18M5 21V6l9-3v18m0-14 5 2v12M9 8v1m0 3v1m0 4v4m8-9v1m0 3v1"/></svg></span>Resident Ledger
+    </a>
+    <div class="header-actions">
+      <label class="language">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2M4 8q1 5 7 8M12 5q-1 9-9 12m9 4 5-12 5 12m-8-4h6"/></svg><span class="sr-only">Language / Wika</span>
+        <select id="language">
+          <option value="en">English</option><option value="fil">Filipino</option>
+        </select>
+      </label>
+      <a href="/manager" id="modeLink">Manager</a>
+    </div>
+  </div>
+</header>
+<main>
+<noscript>Please enable JavaScript to use the portal. For urgent concerns, contact building management directly.</noscript>
+<div id="globalMessage" role="status" aria-live="polite"></div>
+<div id="property" class="property" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18M5 21V6l9-3v18m0-14 5 2v12M9 8v1m0 3v1m0 4v4m8-9v1m0 3v1"/></svg><span id="buildingName"></span></div>
+
+<section id="tenantView" hidden>
+  <div class="page-head">
+    <div>
+      <h1 data-t="headline">Tenant portal</h1>
+      <p id="tenantIdentity"></p>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="changePasswordToggle" aria-controls="tenantPasswordPanel" aria-expanded="false" type="button">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4a6 6 0 1 1 2 10l-3 3H9v3H4v-4l6-6a6 6 0 0 1 3-6zM16 8h.2"/></svg><span data-t="signInSettings">Sign-in settings</span>
+      </button>
+      <button class="secondary" id="tenantLogout" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span data-t="signOut">Sign out</span></button>
+    </div>
+  </div>
+  <section id="tenantPasswordPanel" class="card" hidden>
+    <h2 data-t="signInSettings">Sign-in settings</h2>
+    <label><span data-t="changeSetting">What would you like to change?</span>
+    <select id="tenantCredentialChoice">
+    <option value="password" data-t="changePassword">Change password</option>
+    <option value="username" data-t="changeUsername">Change username</option></select>
+    </label>
+    <form id="tenantPasswordForm">
+    <label><span data-t="currentPassword">Current password</span>
+    <input id="tenantCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required>
+    </label>
+    <label><span data-t="newPassword">New password</span>
+    <input id="tenantNewPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required>
+    </label>
+    <label><span data-t="repeatPassword">Repeat new password</span>
+    <input id="tenantRepeatPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required>
+    </label>
+    <p class="fine" data-t="passwordHelp">Use at least 15 characters. Choose a password you do not use elsewhere.</p>
+    <button type="submit" data-t="savePassword">Save password</button>
+    </form>
 <form id="tenantUsernameForm" hidden>
-<label><span data-t="currentPassword">Current password</span><input id="tenantUsernamePassword" type="password" autocomplete="current-password" maxlength="128" required></label>
-<label><span data-t="newUsername">New username</span><input id="tenantNewUsername" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="64" required></label>
+<label><span data-t="currentPassword">Current password</span>
+    <input id="tenantUsernamePassword" type="password" autocomplete="current-password" maxlength="128" required>
+    </label>
+<label><span data-t="newUsername">New username</span>
+    <input id="tenantNewUsername" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="64" required>
+    </label>
 <p class="fine" data-t="usernameHelp">Use 3 to 64 letters, numbers, dots, hyphens or underscores. Start with a letter or number.</p>
 <button type="submit" data-t="saveUsername">Save username</button>
-</form><button id="cancelPasswordChange" class="secondary" type="button" data-t="cancel">Cancel</button></section>
-<div class="layout"><section class="card intake" id="newReport"><div class="section-head"><div><h2 data-t="newConcern">Report a concern</h2><p data-t="formIntro">Your concern is shared with building management.</p></div></div><form id="concernForm"><div class="pair"><label><span data-t="unit">Your unit</span><select id="unit" name="unit" required></select></label><label><span data-t="category">Concern type</span><select id="category" name="category" required></select></label></div><label><span data-t="title">Short title</span><input name="title" id="concernTitle" data-t-placeholder="titleHint" minlength="3" maxlength="120" required placeholder="Walang tubig sa unit / No water in the unit"></label><label><span data-t="description">What happened?</span><textarea name="description" id="description" aria-describedby="guidance" data-t-placeholder="descriptionHint" minlength="10" maxlength="2000" rows="5" required placeholder="Kailan nagsimula? Saan ang problema? / When did it start? Where is the problem?"></textarea></label><div class="guidance"><strong data-t="helpfulDetails">Helpful details</strong><p id="guidance"></p></div><label class="check"><input type="checkbox" name="urgent" id="urgent"><span data-t="urgent">Needs urgent attention / Kailangan ng agarang atensyon</span></label><p class="fine" data-t="emergency">For immediate danger, use your established emergency contact. This portal is not an emergency response service.</p><button type="submit" id="submitConcern" data-t="submit">Submit concern</button><p class="fine" data-t="privacy">Do not include passwords, card details, or private documents. Your unit is linked to your tenant account.</p></form></section>
-<aside><section class="card" id="existingConcern"><h2 data-t="haveLink">Already have a concern?</h2><p data-t="haveLinkBody">Open the private tracking link you saved when you submitted it.</p><form id="openTrackingForm"><label><span data-t="pasteLink">Paste your tracking link</span><input type="text" id="existingLink" autocomplete="off" required></label><button class="secondary" type="submit" data-t="openTracking">Open tracking</button></form></section><section class="next-steps"><h2 data-t="howTitle">What happens next?</h2><ol class="steps"><li><strong data-t="how1">Save your private tracking link.</strong><p data-t="how1Body">Sign in to your tenant account to open this link. Keep the link private.</p></li><li><strong data-t="how2">Management reviews your report.</strong><p data-t="how2Body">A saved report does not mean it has been read. Updates appear on your tracking page.</p></li><li><strong data-t="how3">Follow the progress.</strong><p data-t="how3Body">Reply with details or reopen a resolved concern if the problem persists.</p></li></ol></section></aside></div>
-<section class="card" id="tenantVault"><h2 data-t="myDocuments">My documents</h2>
-<button id="openTenantDocuments" type="button" class="secondary" data-t="openDocs">Open documents</button>
-<div id="tenantDocuments" hidden></div></section>
-<section class="card tracking" id="trackingPanel" hidden><div class="section-head"><div><h2 data-t="yourConcern">Your concern</h2><p id="trackingReference"></p></div></div><div class="tracking-link"><label><span data-t="saveLink">Save this private tracking link</span><input readonly id="trackingLink" autocomplete="off"></label><button id="copyTracking" class="secondary" data-t="copy">Copy link</button></div><div id="tenantDetail"></div><button id="refreshTracking" class="secondary" data-t="refresh">Refresh updates</button><form id="replyForm"><label><span data-t="reply">Add a reply</span><textarea id="replyText" minlength="3" maxlength="1000" rows="3" required></textarea></label><label class="check" id="reopenLabel" hidden><input type="checkbox" id="reopen"><span data-t="reopen">The issue persists; reopen this concern.</span></label><button type="submit" data-t="sendReply">Send reply</button></form></section></section>
-<section id="managerView" hidden><div class="intro"><h1>Manager dashboard</h1></div><section id="managerLogin" class="card login"><form id="loginForm"><label>Manager access code<input id="managerToken" type="password" autocomplete="off" required></label><button type="submit">Open manager dashboard</button><p class="fine">Enter the manager access code provided during setup. Never share this code with tenants.</p></form></section><div id="managerContent" class="manager-layout" hidden>
-  <aside class="manager-rail">
-    <nav class="workspace-links" aria-label="Manager tools">
-      <a href="#concernQueue">Concern queue</a>
-      <button type="button" id="openRent" aria-expanded="false" aria-controls="rentTracker">Rent tracker</button>
-      <button id="openManagerDocuments" type="button" aria-controls="managerDocuments">Tenant documents</button>
-      <button id="openRecovery" type="button" aria-expanded="false" aria-controls="managerRecovery">Tenant sign-in help</button>
-      <button id="openObservability" type="button" aria-expanded="false" aria-controls="managerObservability">Observability</button>
-      <a href="#managerNotice">Building notice</a>
-    </nav>
-    <div class="manager-actions">
-      <button class="secondary" id="refreshQueue">Refresh queue</button>
-      <button class="secondary" id="lockManager">Lock dashboard</button>
-      <span id="lastChecked" role="status"></span>
+</form>
+    <button id="cancelPasswordChange" class="secondary" type="button" data-t="cancel">Cancel</button>
+    </section>
+
+  <aside class="notice" id="buildingNotice" hidden><span class="eyebrow" data-t="noticeLabel">FROM BUILDING MANAGEMENT</span>
+    <h2 id="noticeTitle"></h2>
+    <p id="noticeMessage"></p><small id="noticeTime"></small>
+    </aside>
+
+  <nav class="tenant-tools" aria-label="Tenant services / Mga serbisyo">
+    <button type="button" id="jumpToReport" aria-current="location"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M18 2l4 4-11 11H7v-4z"/></svg><span data-t="newConcern">Report a concern</span></button>
+    <button type="button" id="jumpToTracking"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6"/></svg><span data-t="jumpToTracking">Track a concern</span></button>
+    <button type="button" id="openTenantDocuments" aria-expanded="false" aria-controls="tenantDocuments"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h5l2 3h9q1 0 1 1v10q0 1-1 1H4q-1 0-1-1V6q0-1 1-1zm-1 6h18"/></svg><span data-t="myDocuments">My documents</span></button>
+  </nav>
+  <div class="card" id="tenantDocuments" hidden></div>
+  <section class="card tracking" id="trackingPanel" hidden>
+    <div class="section-head"><div>
+    <h2 data-t="yourConcern">Your concern</h2>
+    <p id="trackingReference"></p>
     </div>
-  </aside>
-  <div class="manager-workspace">
-<section id="managerObservability" class="card" aria-labelledby="observabilityHeading" hidden>
+    </div>
+    <div class="tracking-link">
+    <label><span data-t="saveLink">Save this private tracking link</span>
+    <input readonly id="trackingLink" autocomplete="off">
+    </label>
+    <button id="copyTracking" class="secondary" data-t="copy">Copy link</button>
+    </div>
+    <div id="tenantDetail">
+    </div>
+    <button id="refreshTracking" class="secondary" data-t="refresh">Refresh updates</button>
+    <form id="replyForm">
+    <label><span data-t="reply">Add a reply</span>
+    <textarea id="replyText" minlength="3" maxlength="1000" rows="3" required></textarea>
+    </label>
+    <label class="check" id="reopenLabel" hidden>
+    <input type="checkbox" id="reopen"><span data-t="reopen">The issue persists; reopen this concern.</span>
+    </label>
+    <button type="submit" data-t="sendReply">Send reply</button>
+    </form>
+    </section>
+  <div class="layout">
+    <section class="card intake" id="newReport">
+    <div class="section-head"><span class="tile"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M18 2l4 4-11 11H7v-4z"/></svg></span><div>
+    <h2 data-t="newConcern">Report a concern</h2>
+    <p data-t="formIntro">Your concern is shared with building management.</p>
+    </div>
+    </div>
+    <form id="concernForm">
+    <div class="pair">
+    <label><span data-t="unit">Your unit</span>
+    <select id="unit" name="unit" required></select>
+    </label>
+    <label><span data-t="category">Concern type</span>
+    <select id="category" name="category" required></select>
+    </label>
+    </div>
+    <label><span data-t="title">Short title</span>
+    <input name="title" id="concernTitle" data-t-placeholder="titleHint" minlength="3" maxlength="120" required placeholder="Walang tubig sa unit / No water in the unit">
+    </label>
+    <label><span data-t="description">What happened?</span>
+    <textarea name="description" id="description" aria-describedby="guidance" data-t-placeholder="descriptionHint" minlength="10" maxlength="2000" rows="4" required placeholder="Kailan nagsimula? Saan ang problema? / When did it start? Where is the problem?"></textarea>
+    </label>
+    <div class="guidance"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17C9 14 5 14 5 9a7 7 0 0 1 14 0c0 5-4 5-4 8zm1 4h4"/></svg><div><strong data-t="helpfulDetails">Helpful details</strong>
+    <p id="guidance"></p>
+    </div>
+    </div>
+    <label class="check">
+    <input type="checkbox" name="urgent" id="urgent"><span data-t="urgent">Needs urgent attention / Kailangan ng agarang atensyon</span>
+    </label>
+    <p class="fine" data-t="emergency">For immediate danger, use your established emergency contact. This portal is not an emergency response service.</p>
+    <button type="submit" id="submitConcern"><span data-t="submit">Submit concern</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 2-9zm2 9h9"/></svg></button>
+    <p class="fine" data-t="privacy">Do not include passwords, card details, or private documents. Your unit is linked to your tenant account.</p>
+    </form>
+    </section>
+<aside>
+    <section class="card" id="existingConcern">
+    <div class="track-title"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 1 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 1 0 7 7l2-2"/></svg>
+    <h2 data-t="haveLink">Already have a concern?</h2>
+    </div>
+    <p data-t="haveLinkBody">Open the private tracking link you saved when you submitted it.</p>
+    <form id="openTrackingForm">
+    <label><span data-t="pasteLink">Paste your tracking link</span>
+    <input type="text" id="existingLink" autocomplete="off" required>
+    </label>
+    <button class="secondary" type="submit" data-t="openTracking">Open tracking</button>
+    </form>
+    </section>
+    <section class="next-steps card">
+    <h2 data-t="howTitle">What happens next?</h2>
+    <ol class="steps">
+    <li><strong data-t="how1">Save your private tracking link.</strong>
+    <p data-t="how1Body">Sign in to your tenant account to open this link. Keep the link private.</p></li>
+    <li><strong data-t="how2">Management reviews your report.</strong>
+    <p data-t="how2Body">A saved report does not mean it has been read. Updates appear on your tracking page.</p></li>
+    <li><strong data-t="how3">Follow the progress.</strong>
+    <p data-t="how3Body">Reply with details or reopen a resolved concern if the problem persists.</p></li></ol>
+    </section>
+    </aside>
+    </div>
+
+</section>
+
+<section id="managerView" hidden>
+  <section id="managerLogin" class="entry card">
+    <div class="courtyard" aria-hidden="true"><img src="/assets/courtyard.svg" alt="" width="520" height="560"></div>
+    <div class="login">
+      <div class="intro">
+        <h1>Manager sign in</h1>
+        <p>Review concerns, record rent payments and manage tenant documents.</p>
+      </div>
+      <form id="loginForm" method="post">
+        <label for="managerToken">Manager access code</label>
+        <div class="input-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4a6 6 0 1 1 2 10l-3 3H9v3H4v-4l6-6a6 6 0 0 1 3-6zM16 8h.2"/></svg><input id="managerToken" type="password" autocomplete="off" required></div>
+        <button type="submit">Open manager dashboard <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      </form>
+      <p class="access-note"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg>Use the code provided during setup. Keep it private.</p>
+    </div>
+  </section>
+  <div id="managerContent" hidden>
+    <div class="page-head">
+      <h1>Manager dashboard</h1>
+      <button class="secondary" id="lockManager"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14q1 0 1 1v9q0 1-1 1H5q-1 0-1-1v-9q0-1 1-1m7 4v3"/></svg>Lock dashboard</button>
+    </div>
+    <div class="manager-layout">
+      <aside class="manager-rail">
+        <nav class="workspace-links" aria-label="Manager tools">
+          <button type="button" id="openQueue" aria-controls="queueView" aria-expanded="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13 6 4h12l3 9v6q0 1-1 1H4q-1 0-1-1zM3 13h5l2 3h4l2-3h5"/></svg><span>Concern queue</span></button>
+          <button type="button" id="openRent" aria-controls="rentTracker" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3l2 1 2-1 3 1 3-1 2 1 2-1v18l-2-1-2 1-3-1-3 1-2-1-2 1zM9 8h6m-6 4h6m-6 4h3"/></svg><span>Rent tracker</span></button>
+          <button type="button" id="openManagerDocuments" aria-controls="managerDocuments" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h5l2 3h9q1 0 1 1v10q0 1-1 1H4q-1 0-1-1V6q0-1 1-1zm-1 6h18"/></svg><span>Tenant documents</span></button>
+          <button type="button" id="openNotice" aria-controls="managerNotice" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 0 1 12 0q0 5 2 8zm6 3q2 2 4 0M12 2v1"/></svg><span>Building notice</span></button>
+          <button type="button" id="openRecovery" aria-controls="managerRecovery" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4a6 6 0 1 1 2 10l-3 3H9v3H4v-4l6-6a6 6 0 0 1 3-6zM16 8h.2"/></svg><span>Tenant sign-in help</span></button>
+          <button type="button" id="openObservability" aria-controls="managerObservability" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span>Observability</span></button>
+        </nav>
+        <details class="share">
+          <summary>Share tenant portal</summary>
+          <label for="portalLink">Tenant sign-in link</label>
+          <input id="portalLink" readonly>
+          <button id="copyPortal" type="button" class="secondary">Copy link</button>
+          <p class="fine">Share credentials privately with each tenant.</p>
+        </details>
+      </aside>
+      <div class="manager-workspace">
+        <div id="queueView" tabindex="-1">
+          <div id="managerStats" class="stats" role="group" aria-label="Filter recent concerns">
+            <button type="button" class="stat" data-status="active" aria-pressed="true"><span class="stat-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13 6 4h12l3 9v6q0 1-1 1H4q-1 0-1-1zM3 13h5l2 3h4l2-3h5"/></svg></span><span>Unresolved</span><strong>0</strong></button>
+            <button type="button" class="stat" data-status="urgent" aria-pressed="false"><span class="stat-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M11 4q1-2 2 0l9 15q1 2-2 2H4q-3 0-2-2zM12 9v5m0 3h.01"/></svg></span><span>Urgent</span><strong>0</strong></button>
+            <button type="button" class="stat" data-status="received" aria-pressed="false"><span class="stat-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0zM12 7v5l4 2"/></svg></span><span>New reports</span><strong>0</strong></button>
+          </div>
+          <div id="sharedIssues"></div>
+          <section class="card" id="concernQueue" tabindex="-1">
+            <div class="section-head">
+              <div><h2>Concern queue</h2><p id="lastChecked" role="status"></p></div>
+              <button class="secondary" id="refreshQueue" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/></svg>Refresh</button>
+            </div>
+            <div class="filters">
+              <label>Search
+                <span class="input-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6"/></svg><input type="search" id="queueSearch" placeholder="Find a concern" autocomplete="off"></span>
+              </label>
+              <label>Status
+                <select id="statusFilter">
+                  <option value="active">Unresolved</option>
+                  <option value="all">All statuses</option>
+                  <option value="urgent">Urgent · open</option>
+                  <option value="received">New reports</option>
+                  <option value="acknowledged">Acknowledged</option>
+                  <option value="in_progress">In progress</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="waiting_for_tenant">Waiting for tenant</option>
+                  <option value="resolved">Resolved</option>
+                </select>
+              </label>
+              <label>Unit<select id="unitFilter"><option value="all">All units</option></select></label>
+              <label>Category<select id="categoryFilter"><option value="all">All categories</option></select></label>
+            </div>
+            <div class="queue-meta">
+              <span id="queueCount" role="status"></span>
+              <button id="clearFilters" type="button" class="text-button">Reset filters</button>
+            </div>
+            <div id="queueList"></div>
+            <p id="queueScope" class="fine"></p>
+          </section>
+        </div>
+        <section id="managerDetail" class="card" tabindex="-1" hidden></section>
+        <section class="card" id="managerNotice" tabindex="-1" hidden>
+    <h2>Building-wide notice</h2><p>Publish a confirmed update, such as an ongoing water interruption. This is visible to signed-in tenants.</p>
+    <form id="noticeForm">
+    <label>Notice title<input id="noticeHeading" maxlength="120">
+    </label>
+    <label>Public update<textarea id="noticeBody" maxlength="1200" rows="3"></textarea>
+    </label>
+    <label class="check">
+    <input type="checkbox" id="noticeActive"><span>Show this notice to tenants</span>
+    </label>
+    <p class="fine">Do not include tenant names, unit-specific complaints, balances, or private contract information. Publish estimates only when confirmed.</p>
+    <button type="submit">Save notice</button>
+    </form>
+    </section>
+        <section id="managerObservability" class="card" aria-labelledby="observabilityHeading" hidden>
   <div class="section-head">
     <div>
       <h2 id="observabilityHeading" tabindex="-1">Observability</h2>
@@ -88,7 +326,7 @@
     <label>Unit<select id="rentUnit"></select></label>
     <label>Contract<select id="rentLease"></select></label>
   </div>
-  <button type="button" id="newRentLease" class="secondary">Add contract</button>
+  <button type="button" id="newRentLease">Add contract</button>
   <div id="rentMessage" role="status" aria-live="polite"></div>
   <div id="rentDetails"></div>
   <form id="rentTerms" hidden>
@@ -112,5 +350,11 @@
     <button type="submit">Record payment</button>
   </form>
 </section>
-<div id="managerStats" class="stats"></div><div id="sharedIssues"></div><section class="card" id="concernQueue" tabindex="-1"><div class="section-head"><div><h2>Concern queue</h2><p>Newest reports first. Select a concern to review its details.</p></div></div><div class="filters"><label>Status<select id="statusFilter"><option value="active">Unresolved</option><option value="all">All statuses</option><option value="resolved">Resolved</option></select></label><label>Unit<select id="unitFilter"><option value="all">All units</option></select></label><label>Category<select id="categoryFilter"><option value="all">All categories</option></select></label></div><div id="queueList"></div><p id="queueScope" class="fine"></p></section><section id="managerDetail" class="card" hidden></section><section class="card" id="managerNotice" tabindex="-1"><h2>Building-wide notice</h2><p>Publish a confirmed update, such as an ongoing water interruption. This is visible to signed-in tenants.</p><form id="noticeForm"><label>Notice title<input id="noticeHeading" maxlength="120"></label><label>Public update<textarea id="noticeBody" maxlength="1200" rows="3"></textarea></label><label class="check"><input type="checkbox" id="noticeActive"><span>Show this notice to tenants</span></label><p class="fine">Do not include tenant names, unit-specific complaints, balances, or private contract information. Publish estimates only when confirmed.</p><button type="submit">Save notice</button></form></section><section class="card soft"><h2>Share the tenant portal</h2><input id="portalLink" readonly aria-label="Tenant portal link"><p class="fine">Share the /tenant sign-in link with the eight approved tenants. Give each tenant only their own credentials through a private channel. Tenants do not need the manager access code.</p><p class="fine">Concern updates appear in the tenant portal.</p><p class="fine" id="refreshPolicy">Use Refresh queue to check for new concerns.</p></section></div></div></section>
-<footer>Resident Ledger &middot; Tenant services <span>English / Filipino &middot; <span data-t="humanUpdates">Updates from management</span></span></footer></main></body></html>
+      </div>
+    </div>
+  </div>
+</section>
+<footer><span>Resident Ledger</span><span data-t="footer">English / Filipino · Updates from management</span></footer>
+</main>
+</body>
+</html>

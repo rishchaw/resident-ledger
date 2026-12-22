@@ -18,7 +18,13 @@ Each environment has its own eight-account registry, data and deployment configu
 
 Statuses are received, acknowledged, scheduled, in progress, waiting for tenant and resolved. Priority starts from the category and urgent flag and remains manager-reviewed. Scheduling, billing decisions and renewal approval are handled by management.
 
-The cloud configuration uses manual manager refresh and a twenty-record recent queue. Queue counts describe those returned records. The concern workflow keeps its updates in the portal. The private [rent tracker](RENT_TRACKER.md) can send scheduled rent and lease reminders to the manager.
+The **Concern queue** shows unresolved reports first. Select **Urgent** for open urgent issues or **New reports** for concerns still marked Received. Each shortcut clears other filters. Search by title, reference, unit or category, then choose **Review**. **Back to queue** keeps your filters. **Reset filters** restores the unresolved view.
+
+On AWS and GCP, choose **Refresh** to load the latest 20 reports. Search, counts and filters cover only those recent records. The dashboard opens one tool at a time. Save edits before switching tools. Select **Lock dashboard** before leaving the device.
+
+Tenants can use **Report a concern**, **Track a concern** or **My documents** from the top of the portal. Managers can copy the sign-in link under **Share tenant portal**. Never share a tenant’s private tracking link.
+
+The concern workflow keeps its updates in the portal. The private [rent tracker](RENT_TRACKER.md) can send scheduled rent and lease reminders to the manager.
 
 ## Rent and lease tracking
 

@@ -1,45 +1,587 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="TicketPilot AI: intelligent IT support triage, knowledge retrieval, and cloud operations analytics.">
-<title>TicketPilot AI — Support Operations Console</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try TicketPilot AI on fictional support tickets and explore the runbooks behind each recommendation.">
+<title>TicketPilot AI — Ticket triage</title>
 <style>
-:root{--bg:#f5f7fb;--ink:#15253e;--muted:#687790;--card:#fff;--line:#e4e9f2;--blue:#275fd6;--teal:#087f76;--navy:#0d1b32;--shadow:0 12px 36px rgba(14,42,83,.045);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:var(--blue)}.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}aside{background:var(--navy);color:#e8efff;padding:29px 19px;display:flex;flex-direction:column;gap:28px}.brand{font-size:21px;font-weight:850;letter-spacing:-.6px;padding:0 12px}.brand b{color:#66e0d4}.brand small{display:block;margin-top:5px;font-size:10px;font-weight:700;letter-spacing:1.6px;color:#a2b7d4}.nav{display:grid;gap:5px}.nav button{background:none;text-align:left;border:0;border-radius:10px;padding:12px;color:#aabbd3;font-size:14px}.nav button.active,.nav button:hover{background:#263a57;color:#fff}.side-foot{margin-top:auto;font-size:11px;line-height:1.6;color:#8fa8c8;padding:0 10px}main{min-width:0;padding:36px 44px 56px;max-width:1420px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.eyebrow{font-size:11px;color:var(--teal);font-weight:800;text-transform:uppercase;letter-spacing:1.7px}.top h1{font-size:28px;letter-spacing:-.9px;margin:5px 0}.desc{color:var(--muted);font-size:14px;line-height:1.65;margin:0}.status{font-size:12px;color:#18785f;background:#e5f6ef;border:1px solid #c5ecdd;border-radius:99px;padding:8px 13px;white-space:nowrap}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:25px}.split{display:grid;grid-template-columns:1.13fr .87fr;gap:20px}.muted{color:var(--muted)}.field{display:block;font-size:12px;font-weight:750;margin:18px 0 8px}.field-input{width:100%;padding:13px 14px;border:1px solid #cfd8e6;border-radius:10px;background:#fff;color:var(--ink);outline:none}.field-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(39,95,214,.09)}textarea.field-input{resize:vertical;min-height:146px;line-height:1.55}.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#fff;font-size:13px;font-weight:740}.btn:hover{filter:brightness(.94)}.btn:disabled{opacity:.5;cursor:wait}.btn.secondary{color:var(--ink);background:#eef2f8;border:1px solid #dae1ee}.btn.danger{background:#ffe8ea;color:#aa2341}.btn.sm{font-size:12px;padding:7px 10px}.btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}.sectionTitle{font-size:16px;margin:0 0 5px;letter-spacing:-.3px}.tag{display:inline-flex;border-radius:99px;padding:6px 10px;background:#edf3ff;color:#2457ba;font-size:11px;font-weight:780;text-transform:capitalize}.tag.red{background:#fff0ec;color:#b44627}.tag.green{background:#e7f8ef;color:#19734a}.tag.gray{background:#f0f2f6;color:#65748b}.divider{height:1px;background:var(--line);margin:18px 0}.resultStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:17px 0}.resultStat{border:1px solid var(--line);border-radius:10px;padding:13px}.resultStat b{display:block;margin-top:5px;font-size:18px}.resultStat span{font-size:11px;color:var(--muted)}.sources{display:grid;gap:10px}.source{background:#f7faff;border:1px solid #e1eafd;border-radius:11px;padding:13px}.source-title{font-weight:700;font-size:12px}.source small{display:block;color:var(--muted);margin-top:5px}.answer{white-space:pre-wrap;line-height:1.6;font-size:13px;padding:14px;background:#f7f9fc;border-radius:10px;max-height:340px;overflow:auto}.empty{padding:26px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:10px}.notice{font-size:12px;background:#fff8e8;border:1px solid #f2e0b2;border-radius:10px;padding:12px;color:#765a1c;margin-top:15px;line-height:1.6}.notice.good{background:#e9f8f1;color:#166947;border-color:#cbeedd}.notice.error{background:#fff0f0;color:#a32135;border-color:#f3cecf}.section{display:none}.section.active{display:block}.metricGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.metric .value{font-size:29px;font-weight:800;letter-spacing:-1px;margin:10px 0 2px}.metric .label{font-size:12px;color:var(--muted)}.chartGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-bottom:18px}.chartline{display:grid;grid-template-columns:145px 1fr 24px;align-items:center;gap:10px;margin-top:13px;font-size:12px}.track{height:10px;background:#eef2f7;border-radius:10px;overflow:hidden}.fill{height:100%;background:#3771e4;border-radius:10px}.fill.teal{background:#13a399}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--muted);font-weight:700;letter-spacing:.25px;padding:13px 9px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:13px 9px;border-bottom:1px solid #eef1f7;vertical-align:top}td.titlecell{min-width:230px;max-width:320px}td.titlecell strong{display:block}td.titlecell small{display:block;color:var(--muted);line-height:1.6;margin-top:5px;white-space:normal}.tableFooter{font-size:11px;color:var(--muted);padding-top:12px}.headrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.ownerbox{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;max-width:730px}.ownerbox .field{margin-top:0}.pillrow{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.pillrow span{font-size:12px;padding:7px 10px;border-radius:8px;background:#eff4f9;color:#456077}.kb-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.kb .small-id{font-size:11px;font-weight:800;color:var(--teal)}.kb h3{font-size:14px;margin:9px 0 7px}.kb p{font-size:12px;color:var(--muted);line-height:1.6;margin:0}.footnote{font-size:11px;color:var(--muted);margin-top:22px;line-height:1.7}@media(max-width:1000px){main{padding:28px}.shell{grid-template-columns:190px 1fr}.split{grid-template-columns:1fr}.metricGrid{grid-template-columns:repeat(2,1fr)}}@media(max-width:680px){.shell{display:block}aside{padding:15px;gap:10px}.brand{font-size:17px}.brand small,.side-foot{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap}.top{align-items:flex-start;flex-direction:column}.top h1{font-size:25px}main{padding:20px 14px 40px}.card{padding:17px}.chartGrid,.kb-grid{grid-template-columns:1fr}.chartline{grid-template-columns:100px 1fr 24px}.ownerbox{grid-template-columns:1fr}.metricGrid{gap:9px}.metric .value{font-size:22px}}
-</style></head>
-<body><div class="shell"><aside><div class="brand">TicketPilot <b>AI</b><small>SUPPORT INTELLIGENCE</small></div><nav class="nav"><button data-view="playground" class="active">◇ &nbsp; AI Playground</button><button data-view="operations">▤ &nbsp; Operations</button><button data-view="knowledge">▧ &nbsp; Knowledge Base</button></nav><div class="side-foot">SUPPORT OPERATIONS<br>PyTorch · TF-IDF · FastAPI<br>AWS Lambda · DynamoDB · Docker</div></aside>
-<main><div class="top"><div><div class="eyebrow">AI support operations</div><h1 id="pageTitle">Intelligent ticket triage</h1><p class="desc" id="pageDesc">Route support requests, retrieve grounded guidance, and keep people in control.</p></div><div class="status" id="healthBadge">● Checking service</div></div>
-<section id="playground" class="section active"><div class="split"><div class="card"><h2 class="sectionTitle">Analyze a support request</h2><p class="desc">Classify, prioritize, and retrieve relevant troubleshooting runbooks without saving the input.</p><label class="field" for="title">Ticket subject</label><input id="title" class="field-input" maxlength="120" value="Production API outage"><label class="field" for="body">Ticket description</label><textarea id="body" class="field-input" maxlength="2000">Our production API is unreachable. Customers are seeing HTTP 503 errors across the dashboard after today's release.</textarea><div class="btnrow"><button id="analyzeBtn" class="btn">Analyze ticket</button><button id="sampleBtn" class="btn secondary">Try another example</button></div><div class="notice">Use synthetic tickets for this deployment. Avoid submitting personal, confidential, financial, or security-sensitive data. Suggestions require human verification.</div><div id="playgroundMsg" role="status"></div></div>
-<div class="card"><div class="headrow"><div><h2 class="sectionTitle">AI recommendation</h2><p class="desc">Explainable outputs, not automatic action</p></div><span class="tag gray" id="answerMode">Awaiting input</span></div><div id="resultPlaceholder" class="empty">Submit a sample ticket to see its predicted team, priority, confidence, and knowledge-base sources.</div><div id="resultBody" hidden><div class="resultStats"><div class="resultStat"><span>Recommended team</span><b id="rTeam"></b></div><div class="resultStat"><span>Priority</span><b id="rPriority"></b></div><div class="resultStat"><span>ML confidence</span><b id="rConfidence"></b></div><div class="resultStat"><span>Human review</span><b id="rReview"></b></div></div><h3 class="sectionTitle">Grounded troubleshooting steps</h3><div class="answer" id="rAnswer"></div><div class="divider"></div><h3 class="sectionTitle">Retrieved sources</h3><div id="rSources" class="sources"></div></div></div></div></section>
-<section id="operations" class="section"><div class="card" style="margin-bottom:18px"><div class="headrow"><div><h2 class="sectionTitle">Owner-only operations</h2><p class="desc">Use your private owner token to save, review, export, and manage real ticket records.</p></div><span class="tag gray" id="ownerStatus">Locked</span></div><div class="ownerbox"><div><label class="field" for="ownerToken">Owner token (never saved in your browser)</label><input class="field-input" id="ownerToken" type="password" autocomplete="off" placeholder="Paste your ADMIN_TOKEN"></div><button class="btn" id="unlockBtn">Unlock dashboard</button></div><div id="ownerMsg" role="status"></div><div class="pillrow"><span>SQLite locally</span><span>DynamoDB on AWS</span><span>Private ticket data</span><span>Bounded analytics</span></div></div>
-<div id="ownerContent" hidden><div class="metricGrid"><div class="card metric"><div class="label">Recent stored tickets</div><div class="value" id="mTotal">0</div><div class="label">Last 200 maximum</div></div><div class="card metric"><div class="label">Resolved</div><div class="value" id="mResolved">0</div><div class="label">Recent sample</div></div><div class="card metric"><div class="label">Human review rate</div><div class="value" id="mReview">0%</div><div class="label">ML routing gate</div></div><div class="card metric"><div class="label">Average confidence</div><div class="value" id="mConfidence">0%</div><div class="label">Uncalibrated model</div></div></div><div class="chartGrid"><div class="card"><h2 class="sectionTitle">Tickets by support team</h2><p class="desc">Workload distribution</p><div id="teamChart"></div></div><div class="card"><h2 class="sectionTitle">Priority breakdown</h2><p class="desc">Rule-based urgency levels</p><div id="priorityChart"></div></div></div><div class="card"><div class="headrow"><div><h2 class="sectionTitle">Ticket queue</h2><p class="desc">Update status, export CSV, or add sample records</p></div><div class="btnrow" style="margin:0"><button class="btn sm secondary" id="seedBtn">Seed 12 examples</button><button class="btn sm secondary" id="exportBtn">Export CSV</button><button class="btn sm" id="refreshBtn">Refresh</button></div></div><div class="tablewrap"><table><thead><tr><th>Ticket</th><th>Team</th><th>Priority</th><th>Confidence</th><th>Status</th><th>Action</th></tr></thead><tbody id="ticketRows"></tbody></table></div><div class="tableFooter">Analytics reflect the latest 200 stored tickets, not complete historical totals. Rows display up to 50 recent tickets.</div></div><div class="card" style="margin-top:18px"><h2 class="sectionTitle">Save a ticket to the cloud database</h2><p class="desc">Owner-only: runs ML inference and retrieval, then persists the full record for status tracking.</p><div class="btnrow"><button class="btn" id="savePlaygroundBtn">Save the ticket from AI Playground</button><label style="font-size:12px;color:#52647d"><input type="checkbox" id="generationToggle"> Try an AI-generated answer (owner only, Bedrock access required)</label></div></div></div></section>
-<section id="knowledge" class="section"><div class="card"><h2 class="sectionTitle">Retrieval knowledge base</h2><p class="desc">Curated synthetic runbooks searched by TF-IDF with article citations. No vector database or paid API is needed.</p><div id="kbGrid" class="kb-grid" style="margin-top:20px"></div></div></section>
-<p class="footnote">The ML training set and runbooks are synthetic. No production integrations, automatic remediation, SLA guarantees, or verified real-world classifier accuracy. Amazon Bedrock generation can be enabled privately by the owner; the default public suggestions are retrieval-grounded extracts.</p></main></div>
+:root {
+  --ink: #242320;
+  --muted: #67645f;
+  --brand: #ffb328;
+  --subtle: #fff5dc;
+  --paper: #f8f7f3;
+  --line: #e6e3dc;
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+button, input, textarea { font: inherit; color: inherit }
+button { cursor: pointer; border: 0; background: none }
+button:disabled { cursor: wait; opacity: .65 }
+:focus-visible { outline: 3px solid #996213; outline-offset: 3px }
+[hidden] { display: none !important }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+header { background: white; border-bottom: 1px solid var(--line) }
+.wrap { width: min(1180px, 92%); margin: auto }
+.bar, .brand, nav, nav button, .head, .actions, .btn, .status { display: flex; align-items: center }
+.bar, .head { justify-content: space-between; gap: 16px }
+.bar { min-height: 76px }
+.brand { font-size: 21px; font-weight: 750; letter-spacing: -.8px; gap: 10px }
+.brand svg { background: var(--brand); border-radius: 11px; padding: 7px; width: 38px; height: 38px }
+nav { gap: 4px }
+nav button, .btn {
+  border-radius: 9px; min-height: 44px; padding: 9px 15px; font-size: 14px; font-weight: 600;
+  justify-content: center; gap: 8px;
+}
+nav button { color: var(--muted) }
+nav button:hover, .btn.secondary:hover { background: var(--paper) }
+nav [aria-current] { color: var(--ink); background: var(--subtle) }
+nav [aria-current] svg { color: #955000 }
+.status { color: var(--muted); font-size: 13px; gap: 9px }
+.status::before { content: ""; background: currentColor; height: 8px; width: 8px; border-radius: 50% }
+.status.online::before { background: #24815d; box-shadow: 0 0 0 4px #e5f6ee }
+.status.offline::before { background: #b83b28 }
+.top { margin: 38px 0 26px }
+h1 { font-size: clamp(27px, 3vw, 36px); letter-spacing: -.04em; line-height: 1.25; margin-bottom: 6px }
+h2 { font-size: 20px; letter-spacing: -.025em; line-height: 1.35 }
+h3 { font-size: 16px; letter-spacing: -.01em }
+p, small, .label { color: var(--muted) }
+small, .label, footer { font-size: 13px }
+footer { margin: 26px 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted) }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: clamp(20px, 2.2vw, 30px); box-shadow: 0 2px 4px #42220405 }
+.card, .grid > *, .ownerbox > * { min-width: 0; overflow-wrap: anywhere }
+.head, .actions { flex-wrap: wrap; gap: 10px }
+.head { margin-bottom: 18px }
+.head p { font-size: 14px; margin-top: 4px }
+.actions { margin-top: 18px }
+.btn { background: var(--brand); border: 1px solid transparent }
+.btn:hover { background: #f5a516 }
+.btn.secondary { background: white; border-color: #d5d0c6 }
+.field { display: block; font-weight: 600; font-size: 14px; margin: 18px 0 7px }
+.field-input { width: 100%; padding: 11px 13px; border: 1px solid #c9c5be; background: white; border-radius: 9px }
+textarea { display: block; resize: vertical; min-height: 144px }
+input[type=checkbox] { accent-color: var(--ink) }
+.notice { font-size: 14px; background: var(--subtle); color: #6e4b11; padding: 13px; border-radius: 9px; margin-top: 18px }
+.hint { display: flex; gap: 10px; margin-top: 20px; font-size: 13px }
+.empty { text-align: center; color: var(--muted); padding: 24px 0 }
+#resultPlaceholder { flex: 1; display: grid; justify-items: center; align-content: center; align-self: stretch; gap: 8px; background: var(--paper); border-radius: 10px; padding: 30px 22px; text-align: center }
+#resultPlaceholder svg { width: min(230px, 100%); height: auto; margin-bottom: 10px }
+#resultPlaceholder p { max-width: 35ch; font-size: 14px }
+#recommendation { display: flex; flex-direction: column }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; color: #625e56; border-radius: 6px; padding: 5px 9px; background: #f2f0ec; text-transform: capitalize }
+.notice.error, .tag.red { background: #fcece9; color: #98311f }
+.notice.good, .tag.green { background: #e5f6ee; color: #165d42 }
+.resultStats { gap: 10px; margin-bottom: 20px }
+.resultStat { background: var(--paper); border-radius: 9px; padding: 12px }
+.resultStat b { display: block; font-size: 17px; margin-top: 4px; text-transform: capitalize }
+.answer { white-space: pre-wrap; line-height: 1.65; font-size: 14px; padding: 10px 0 20px }
+.source { border: 1px solid var(--line); padding: 14px; border-radius: 10px; font-size: 14px }
+.source small { display: block; margin-top: 6px }
+.source-title { font-weight: 600 }
+.sources { display: grid; gap: 8px; margin-top: 10px }
+#kbGrid { margin-top: 16px; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)) }
+.kb h3 { margin: 6px 0 }
+.small-id { font-size: 12px; color: #945208; font-weight: 650; text-transform: uppercase; letter-spacing: .05em }
+.ownerbox { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px; max-width: 650px }
+.ownerbox .field { margin-top: 0 }
+#ownerContent { margin-top: 20px; display: grid; gap: 20px }
+.metricGrid { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.value { font-weight: 700; font-size: 30px; margin: 6px 0; font-variant-numeric: tabular-nums }
+.chartline { display: grid; grid-template-columns: minmax(92px,34%) 1fr auto; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px }
+.track { background: var(--paper) }
+.track, .fill { height: 10px; border-radius: 4px }
+.fill { background: var(--brand) }
+.fill.team { background: #66543d }
+.tablewrap { overflow-x: auto }
+table { width: 100%; min-width: 745px; overflow-wrap: normal; border-collapse: collapse; text-align: left; font-size: 14px }
+th, td { padding: 12px 8px; border-bottom: 1px solid var(--line) }
+th { color: var(--muted); background: var(--paper) }
+.titlecell { overflow-wrap: anywhere; min-width: 200px; max-width: 320px }
+.titlecell small { display: block; margin-top: 4px }
+.tableFooter { margin-top: 12px; font-size: 13px }
+.head .actions { margin-top: 0 }
+@media (max-width: 960px) {
+  .bar { flex-wrap: wrap; padding: 15px 0 10px; gap: 12px }
+  nav { order: 1; width: 100% }
+  nav button { flex: 1; padding: 8px }
+  .top { margin: 26px 0 20px }
+  .grid { gap: 14px }
+  .split, .chartGrid { grid-template-columns: 1fr }
+  .metricGrid { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .field-input { font-size: 16px }
+}
+@media (max-width: 840px) {
+  table, tbody, tr, td { display: block; min-width: 0 }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  tr { padding: 12px 0; border-top: 1px solid var(--line) }
+  td { padding: 6px 0; border-bottom: 0; overflow-wrap: anywhere }
+  .titlecell { min-width: 0; max-width: 100% }
+  td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: right }
+  td[data-label]::before { content: attr(data-label); font-size: 13px; color: var(--muted) }
+  td .btn { width: 100% }
+}
+@media (max-width: 560px) {
+  .brand { font-size: 18px; gap: 7px }
+  .brand svg { width: 32px; height: 32px; padding: 5px }
+  .status { font-size: 12px }
+  nav button { flex-direction: column; gap: 4px; font-size: 12px; padding: 7px 0 }
+  .ownerbox { grid-template-columns: 1fr }
+  .resultStats { gap: 8px }
+  .resultStat { padding: 10px }
+  .resultStat b { font-size: 15px }
+  .actions .btn { flex: 1 1 auto }
+  .card { padding: 17px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6zM14 5v2m0 4v2m0 4v2"/></svg>
+      TicketPilot AI
+    </div>
+    <nav aria-label="Support demo">
+      <button data-view="playground" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 9l3 3-3 3m5 0h3"/></svg>AI Playground
+      </button>
+      <button data-view="operations">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16V9m5 7V4m5 12v-5"/></svg>Operations
+      </button>
+      <button data-view="knowledge">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Knowledge Base
+      </button>
+    </nav>
+    <div class="status" id="healthBadge" role="status">Checking API</div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="top">
+    <h1 id="pageTitle">Ticket triage</h1>
+    <p id="pageDesc">Try a fictional request to see how TicketPilot routes it and finds a matching runbook.</p>
+  </div>
+  <section id="playground" class="section" aria-label="AI Playground">
+    <div class="grid split">
+      <form class="card" id="analysisForm">
+        <div class="head">
+          <div>
+            <h2>Support request</h2>
+            <p>Analyze this sample without saving it.</p>
+          </div>
+        </div>
+        <label class="field" for="title">Ticket subject</label>
+        <input class="field-input" id="title" minlength="3" maxlength="120" required value="Production API outage">
+        <label class="field" for="body">Description</label>
+        <textarea class="field-input" id="body" rows="5" minlength="10" maxlength="2000" required>Our production API is unreachable. Customers are seeing HTTP 503 errors across the dashboard after today's release.</textarea>
+        <div class="actions">
+          <button class="btn" id="analyzeBtn" type="submit">Analyze ticket
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+          </button>
+          <button class="btn secondary" id="sampleBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 15-2m0-5v5h-5M20 14a8 8 0 0 1-15 2m0 5v-5h5"/></svg>
+            Try another example
+          </button>
+        </div>
+        <div id="playgroundMsg" role="status"></div>
+        <p class="hint">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5q0 7 8 10 8-3 8-10V6zM9 12l2 2 4-5"/></svg>
+          Use made-up details only. Leave out names, credentials, payment details and confidential information.
+        </p>
+      </form>
+      <div class="card" id="recommendation">
+        <div class="head">
+          <h2 id="resultHeading" tabindex="-1">Recommendation</h2>
+          <span class="tag" id="answerMode" role="status">Awaiting input</span>
+        </div>
+        <div id="resultPlaceholder">
+          <svg viewBox="0 0 230 110" aria-hidden="true">
+            <path d="M19 94h192M38 85h135M47 29h149" stroke="#c9c3b7" stroke-dasharray="1 6"/>
+            <g transform="rotate(-9 100 55)">
+              <rect x="67" y="23" width="69" height="66" rx="6" fill="#ffb328"/>
+              <path d="M75 32h20m-20 8h7"/>
+            </g>
+            <rect x="90" y="13" width="64" height="77" rx="6" fill="white"/>
+            <path d="M100 25h19m-19 12h42m-42 8h23m-23 8h14m-14 8h12m-12 8h15"/>
+            <circle cx="142" cy="62" r="22" fill="#ffcb65"/>
+            <path d="m158 78 15 15" stroke-width="8"/>
+            <path d="m132 62 7 7 13-15" stroke-width="3"/>
+          </svg>
+          <h3>Ready to review</h3>
+          <p>Select <strong>Analyze ticket</strong> to see the suggested team, priority and troubleshooting steps.</p>
+        </div>
+        <div id="resultBody" hidden>
+          <div class="grid resultStats">
+            <div class="resultStat"><span class="label">Assigned team</span><b id="rTeam"></b></div>
+            <div class="resultStat"><span class="label">Priority</span><b id="rPriority"></b></div>
+            <div class="resultStat"><span class="label">Model confidence</span><b id="rConfidence"></b></div>
+            <div class="resultStat"><span class="label">Human review</span><b id="rReview"></b></div>
+          </div>
+          <h3>Troubleshooting steps</h3>
+          <div class="answer" id="rAnswer"></div>
+          <h3>Retrieved sources</h3>
+          <div id="rSources" class="sources"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="operations" class="section" aria-label="Operations" hidden>
+    <div class="card">
+      <div class="head">
+        <h2>Owner access</h2>
+        <span class="tag" id="ownerStatus">Locked</span>
+        <button class="btn secondary" id="lockBtn" hidden>Lock dashboard</button>
+      </div>
+      <form id="ownerForm" class="ownerbox">
+        <div>
+          <label class="field" for="ownerToken">Owner token</label>
+          <input class="field-input" id="ownerToken" type="password" autocomplete="off" required>
+        </div>
+        <button class="btn" id="unlockBtn">Unlock dashboard</button>
+      </form>
+      <div id="ownerMsg" role="status"></div>
+    </div>
+    <div id="ownerContent" hidden>
+      <div class="grid metricGrid">
+        <div class="card"><div class="label">Recent tickets</div><div class="value" id="mTotal"></div><div class="label">Up to 200 records</div></div>
+        <div class="card"><div class="label">Resolved</div><div class="value" id="mResolved"></div><div class="label">In this sample</div></div>
+        <div class="card"><div class="label">Human review</div><div class="value" id="mReview"></div><div class="label">Below threshold</div></div>
+        <div class="card"><div class="label">Avg. confidence</div><div class="value" id="mConfidence"></div><div class="label">Uncalibrated model</div></div>
+      </div>
+      <div class="grid chartGrid">
+        <div class="card"><h2>Tickets by team</h2><div id="teamChart"></div></div>
+        <div class="card"><h2>Tickets by priority</h2><div id="priorityChart"></div></div>
+      </div>
+      <div class="card">
+        <div class="head">
+          <h2 id="queueHeading">Ticket queue</h2>
+          <div class="actions">
+            <button class="btn secondary" id="seedBtn">Seed 12 examples</button>
+            <button class="btn secondary" id="exportBtn">Export CSV</button>
+            <button class="btn" id="refreshBtn">Refresh</button>
+          </div>
+        </div>
+        <div class="tablewrap" role="region" aria-labelledby="queueHeading" tabindex="0">
+          <table>
+            <thead><tr><th>Ticket</th><th>Team</th><th>Priority</th><th>Confidence</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="ticketRows"></tbody>
+          </table>
+        </div>
+        <p class="tableFooter">The queue shows up to 50 tickets. Charts and exports use up to 200 recent tickets.</p>
+      </div>
+      <div class="card">
+        <div class="head">
+          <div>
+            <h2>Save a ticket</h2>
+            <p>This adds the current AI Playground request and its recommendation to the queue.</p>
+          </div>
+        </div>
+        <label><input type="checkbox" id="generationToggle"> Request an AI-generated answer from Amazon Bedrock if configured. Charges may apply.</label>
+        <div class="actions"><button class="btn" id="savePlaygroundBtn">Save playground ticket</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="knowledge" class="section card" aria-label="Knowledge base" hidden>
+    <div class="head">
+      <h2>Runbooks</h2>
+      <span class="tag" id="kbCount" role="status"></span>
+    </div>
+    <label class="field" for="kbSearch">Filter by title, category, summary or ID</label>
+    <input class="field-input" id="kbSearch" type="search" placeholder="Search runbooks">
+    <div id="kbMsg" role="status"></div>
+    <div id="kbGrid" class="grid"></div>
+  </section>
+  <footer>TicketPilot uses a classifier trained on synthetic tickets and retrieves examples from fictional runbooks. Check suggestions before acting. The demo never applies fixes automatically.</footer>
+</main>
 <script>
 'use strict';
-let token = '', selectedExample = 0;
 const $ = id => document.getElementById(id);
 const examples = [
-['Production API outage',"Our production API is unreachable. Customers are seeing HTTP 503 errors across the dashboard after today's release."],
-['Duplicate invoice payment','I was billed twice for my subscription, and my October invoice shows an incorrect charge.'],
-['Lost authenticator device','I cannot log in after changing phones because my MFA authenticator codes are unavailable.'],
-['Broken report export','The dashboard CSV export button does not download the report and shows an unexpected error.'],
-['Request a refund','Please refund my cancelled subscription renewal, as the charge was unexpected.']
+  [$('title').value, $('body').value],
+  ['Duplicate invoice payment','I was billed twice for my subscription, and my October invoice shows an incorrect charge.'],
+  ['Lost authenticator device','I cannot log in after changing phones because my MFA authenticator codes are unavailable.'],
+  ['Broken report export','The dashboard CSV export button does not download the report and shows an unexpected error.'],
+  ['Request a refund','Please refund my cancelled subscription renewal, as the charge was unexpected.']
 ];
-const el = (tag, text, cls) => {const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
-function message(target, msg, kind=''){const place=$(target);place.replaceChildren();if(!msg)return;place.append(el('div',msg,'notice '+kind))}
-async function req(path, method='GET', payload, owner=false){const options={method,headers:{}};if(payload!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(payload)}if(owner)options.headers['X-Admin-Token']=token;const res=await fetch(path,options);if(!res.ok){let error;try{error=(await res.json()).detail}catch{error=res.statusText}throw new Error(typeof error==='string'?error:JSON.stringify(error))}if(res.status===204)return null;return res}
-function showResult(x){$('resultPlaceholder').hidden=true;$('resultBody').hidden=false;$('answerMode').textContent=x.answer_mode||'retrieval';$('rTeam').textContent=x.assigned_team;$('rPriority').textContent=x.priority;$('rConfidence').textContent=Math.round(x.confidence*100)+'%';$('rReview').textContent=x.requires_human_review?'Required':'Not required';$('rAnswer').textContent=x.suggested_answer;const root=$('rSources');root.replaceChildren();if(!x.sources.length)root.append(el('div','No matching runbook found.','empty'));for(const s of x.sources){const block=el('div',undefined,'source');block.append(el('div',s.id+' · '+s.title,'source-title'),el('small','Retrieval similarity score: '+Math.round(s.relevance*100)+'% · Not model confidence'));root.append(block)}}
-async function analyze(){const b=$('analyzeBtn');b.disabled=true;message('playgroundMsg','');try{const res=await req('/api/analyze','POST',{title:$('title').value,text:$('body').value});showResult(await res.json())}catch(e){message('playgroundMsg',e.message,'error')}finally{b.disabled=false}}
-$('analyzeBtn').onclick=analyze;$('sampleBtn').onclick=()=>{selectedExample=(selectedExample+1)%examples.length;$('title').value=examples[selectedExample][0];$('body').value=examples[selectedExample][1];analyze()};
-function chart(node,records,teal=false){const root=$(node);root.replaceChildren();const entries=Object.entries(records).sort((a,b)=>b[1]-a[1]);const max=Math.max(1,...entries.map(x=>x[1]));if(!entries.length){root.append(el('div','No records to chart.','empty'));return}for(const [label,count] of entries){const row=el('div',undefined,'chartline');const bar=el('div',undefined,'track');const fill=el('div',undefined,'fill'+(teal?' teal':''));fill.style.width=(100*count/max)+'%';bar.append(fill);row.append(el('span',label),bar,el('b',String(count)));root.append(row)}}
-async function refresh(){try{const [metricsResponse,ticketResponse]=await Promise.all([req('/api/metrics','GET',undefined,true),req('/api/tickets','GET',undefined,true)]);const m=await metricsResponse.json(), t=await ticketResponse.json();$('mTotal').textContent=m.sample_size;$('mResolved').textContent=m.resolved;$('mReview').textContent=Math.round(100*m.review_rate)+'%';$('mConfidence').textContent=Math.round(100*m.avg_confidence)+'%';chart('teamChart',m.by_team,true);chart('priorityChart',m.by_priority);const root=$('ticketRows');root.replaceChildren();for(const item of t.items){const tr=el('tr');const title=el('td',undefined,'titlecell');title.append(el('strong',item.title),el('small',item.text.substring(0,100)));const prio=el('td');prio.append(el('span',item.priority,'tag '+(item.priority==='high'?'red':item.priority==='low'?'green':'gray')));const status=el('td');status.append(el('span',item.status.replace('_',' '),'tag '+(item.status==='resolved'?'green':'gray')));const action=el('td');const btn=el('button',item.status==='resolved'?'Reopen':'Resolve','btn sm secondary');btn.onclick=()=>updateStatus(item.id,item.status==='resolved'?'open':'resolved');action.append(btn);tr.append(title,el('td',item.assigned_team),prio,el('td',Math.round(item.confidence*100)+'%'),status,action);root.append(tr)}if(!t.items.length){const tr=el('tr');const td=el('td','No tickets saved. Use “Seed 12 examples” or save an analysis.');td.colSpan=6;tr.append(td);root.append(tr)}message('ownerMsg','Owner access verified; records loaded.','good')}catch(e){message('ownerMsg',e.message,'error');if(/token|missing|401/i.test(e.message)){$('ownerContent').hidden=true}}}
-$('unlockBtn').onclick=()=>{token=$('ownerToken').value.trim();if(!token){message('ownerMsg','Enter an owner token.','error');return}$('ownerContent').hidden=false;$('ownerStatus').textContent='Owner mode';$('ownerToken').value='';refresh()};
-async function updateStatus(id,status){try{await req('/api/tickets/'+encodeURIComponent(id),'PATCH',{status},true);refresh()}catch(e){message('ownerMsg',e.message,'error')}}
-$('refreshBtn').onclick=refresh;
-$('seedBtn').onclick=async()=>{try{const out=await(req('/api/admin/seed','POST',{},true)).json();message('ownerMsg',out.message,'good');refresh()}catch(e){message('ownerMsg',e.message,'error')}};
-$('savePlaygroundBtn').onclick=async()=>{try{const out=await(req('/api/tickets?use_llm='+($('generationToggle').checked?'true':'false'),'POST',{title:$('title').value,text:$('body').value},true)).json();message('ownerMsg','Saved ticket '+out.id+' to persistent storage.','good');refresh()}catch(e){message('ownerMsg',e.message,'error')}};
-$('exportBtn').onclick=async()=>{try{const response=await req('/api/export.csv','GET',undefined,true);const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ticketpilot-report.csv';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url)}catch(e){message('ownerMsg',e.message,'error')}};
-async function loadKnowledge(){try{const payload=await(await req('/api/knowledge')).json();const root=$('kbGrid');root.replaceChildren();for(const article of payload.articles){const block=el('div',undefined,'source kb');block.append(el('div',article.id+' · '+article.category,'small-id'),el('h3',article.title),el('p',article.summary));root.append(block)}}catch(e){message('playgroundMsg',e.message,'error')}}
-const titles={playground:['Intelligent ticket triage','Route support requests, retrieve grounded guidance, and keep people in control.'],operations:['Support operations','Owner-only ticket persistence, human review, and KPI reporting.'],knowledge:['Knowledge base','Inspectable retrieval sources and support runbooks with citations.']};
-document.querySelectorAll('[data-view]').forEach(btn=>btn.onclick=()=>{const name=btn.dataset.view;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===name));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b===btn));$('pageTitle').textContent=titles[name][0];$('pageDesc').textContent=titles[name][1];if(name==='knowledge'&&!$('kbGrid').childElementCount)loadKnowledge()});
-fetch('/health').then(r=>r.json()).then(h=>{$('healthBadge').textContent='● API online · '+h.storage_mode+' storage'}).catch(()=>{$('healthBadge').textContent='● API offline'});
-</script></body></html>
+let selectedExample = 0;
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+function message(target, msg, kind = '') {
+  const place = $(target);
+  place.replaceChildren();
+  if (msg) place.append(el('div', msg, 'notice ' + kind));
+}
+const percent = value => Math.round(100 * value) + '%';
+async function req(path, method = 'GET', payload, owner = false) {
+  const options = { method, headers: {} };
+  if (payload !== undefined) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(payload);
+  }
+  if (owner) options.headers['X-Admin-Token'] = token;
+  const res = await fetch(path, options);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const detail = typeof data.detail === 'string' ? data.detail : 'Request failed (' + res.status + '). Please try again.';
+    if (owner && res.status === 401 && token === options.headers['X-Admin-Token']) lock();
+    throw new Error(detail);
+  }
+  return res;
+}
+
+function showResult(x) {
+  $('resultPlaceholder').hidden = true;
+  $('resultBody').hidden = false;
+  $('answerMode').textContent = x.answer_mode || 'retrieval';
+  $('rTeam').textContent = x.assigned_team;
+  $('rPriority').textContent = x.priority;
+  $('rConfidence').textContent = percent(x.confidence);
+  $('rReview').textContent = x.requires_human_review ? 'Required' : 'Optional';
+  $('rAnswer').textContent = x.suggested_answer;
+  const root = $('rSources');
+  root.replaceChildren();
+  if (!x.sources.length) root.append(el('div', 'No matching runbook found.', 'empty'));
+  for (const source of x.sources) {
+    const block = el('div', undefined, 'source');
+    block.append(el('div', source.id + ' · ' + source.title, 'source-title'),
+                 el('small', percent(source.relevance) + ' retrieval similarity'));
+    root.append(block);
+  }
+  if (!$('playground').hidden && matchMedia('(max-width: 960px)').matches) {
+    $('resultHeading').focus({preventScroll: true});
+    $('recommendation').scrollIntoView({block: 'start'});
+  }
+}
+function resetResult() {
+  $('resultPlaceholder').hidden = false;
+  $('resultBody').hidden = true;
+  $('answerMode').textContent = 'Awaiting input';
+  message('playgroundMsg', '');
+}
+const ticket = () => ({title: $('title').value, text: $('body').value});
+$('analysisForm').oninput = resetResult;
+$('analysisForm').onsubmit = async event => {
+  event.preventDefault();
+  const request = ticket();
+  resetResult();
+  $('sampleBtn').disabled = $('analyzeBtn').disabled = true;
+  $('answerMode').textContent = 'Analyzing…';
+  try {
+    const result = await (await req('/api/analyze', 'POST', request)).json();
+    if (request.title === $('title').value && request.text === $('body').value) showResult(result);
+  } catch (e) {
+    resetResult();
+    message('playgroundMsg', e.message, 'error');
+  } finally {
+    $('sampleBtn').disabled = $('analyzeBtn').disabled = false;
+  }
+};
+$('sampleBtn').onclick = () => {
+  selectedExample = (selectedExample + 1) % examples.length;
+  [$('title').value, $('body').value] = examples[selectedExample];
+  $('analysisForm').requestSubmit();
+};
+
+function chart(node, records, team = false) {
+  const root = $(node);
+  root.replaceChildren();
+  const entries = Object.entries(records).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...entries.map(x => x[1]));
+  if (!entries.length) root.append(el('div', 'No tickets to chart.', 'empty'));
+  for (const [label, count] of entries) {
+    const row = el('div', undefined, 'chartline');
+    const bar = el('div', undefined, 'track');
+    const fill = el('div', undefined, team ? 'fill team' : 'fill');
+    fill.style.width = (100 * count / max) + '%';
+    bar.append(fill);
+    row.append(el('span', label), bar, el('b', String(count)));
+    root.append(row);
+  }
+}
+function renderRows(items) {
+  const root = $('ticketRows');
+  root.replaceChildren();
+  const headings = root.closest('table').tHead.rows[0].cells;
+  for (const item of items) {
+    const tr = el('tr');
+    const title = el('td', undefined, 'titlecell');
+    title.append(el('strong', item.title), el('small', item.text.substring(0, 100)));
+    const prio = el('td');
+    prio.append(el('span', item.priority, item.priority === 'high' ? 'tag red' : 'tag'));
+    const status = el('td');
+    const resolved = item.status === 'resolved';
+    status.append(el('span', item.status.replace('_', ' '), resolved ? 'tag green' : 'tag'));
+    const action = el('td');
+    const btn = el('button', resolved ? 'Reopen' : 'Resolve', 'btn secondary');
+    btn.setAttribute('aria-label', btn.textContent + ' ' + item.title);
+    btn.onclick = () => ownerAction(btn, async () => {
+      await req('/api/tickets/' + encodeURIComponent(item.id), 'PATCH', {status: resolved ? 'open' : 'resolved'}, true);
+      return 'Ticket ' + (resolved ? 'reopened.' : 'resolved.');
+    });
+    action.append(btn);
+    tr.append(title, el('td', item.assigned_team), prio, el('td', percent(item.confidence)), status, action);
+    for (let i = 1; i < tr.cells.length - 1; i++) {
+      tr.cells[i].dataset.label = headings[i].textContent;
+    }
+    root.append(tr);
+  }
+  if (!items.length) {
+    const tr = el('tr');
+    const td = el('td', 'No tickets yet. Seed 12 examples or save a ticket from the playground.');
+    td.colSpan = 6;
+    tr.append(td);
+    root.append(tr);
+  }
+}
+
+let token = '';
+function lock() {
+  token = '';
+  $('ownerContent').hidden = $('lockBtn').hidden = true;
+  $('ownerForm').hidden = false;
+  $('ownerStatus').textContent = 'Locked';
+  $('generationToggle').checked = false;
+  for (const id of ['ticketRows', 'teamChart', 'priorityChart', 'mTotal', 'mResolved', 'mReview', 'mConfidence', 'ownerMsg']) {
+    $(id).replaceChildren();
+  }
+  $('ownerToken').focus();
+}
+$('lockBtn').onclick = lock;
+
+async function refresh() {
+  const currentToken = token;
+  const [m, t] = await Promise.all(['/api/metrics', '/api/tickets'].map(async path =>
+    (await req(path, 'GET', undefined, true)).json()
+  ));
+  if (!token || token !== currentToken) return;
+  $('mTotal').textContent = m.sample_size;
+  $('mResolved').textContent = m.resolved;
+  $('mReview').textContent = percent(m.review_rate);
+  $('mConfidence').textContent = percent(m.avg_confidence);
+  chart('teamChart', m.by_team, true);
+  chart('priorityChart', m.by_priority);
+  renderRows(t.items);
+  $('ownerForm').hidden = true;
+  $('ownerContent').hidden = $('lockBtn').hidden = false;
+  $('ownerStatus').textContent = 'Unlocked';
+}
+async function ownerAction(button, operation) {
+  const currentToken = token;
+  button.disabled = true;
+  message('ownerMsg', '');
+  try {
+    const feedback = operation && await operation();
+    if (currentToken !== token) return;
+    await refresh();
+    if (feedback && token === currentToken) message('ownerMsg', feedback, 'good');
+  } catch (e) {
+    if (!token || token === currentToken) message('ownerMsg', e.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+$('ownerForm').onsubmit = async event => {
+  event.preventDefault();
+  token = $('ownerToken').value.trim();
+  $('ownerToken').value = '';
+  if (!token) return message('ownerMsg', 'Enter an owner token.', 'error');
+  await ownerAction($('unlockBtn'));
+  if ($('ownerContent').hidden) token = '';
+  else $('lockBtn').focus();
+};
+$('refreshBtn').onclick = () => ownerAction($('refreshBtn'));
+$('seedBtn').onclick = () => ownerAction($('seedBtn'), async () => {
+  const out = await (await req('/api/admin/seed', 'POST', {}, true)).json();
+  return out.message;
+});
+$('savePlaygroundBtn').onclick = () => ownerAction($('savePlaygroundBtn'), async () => {
+  if (!$('analysisForm').checkValidity()) throw new Error('Check your ticket subject and description in AI Playground.');
+  const path = '/api/tickets?use_llm=' + $('generationToggle').checked;
+  await req(path, 'POST', ticket(), true);
+  return 'Ticket saved.';
+});
+$('exportBtn').onclick = async () => {
+  const currentToken = token;
+  try {
+    const response = await req('/api/export.csv', 'GET', undefined, true);
+    const blob = await response.blob();
+    if (!token || token !== currentToken) return;
+    const a = el('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ticketpilot-report.csv';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+  } catch (e) {
+    message('ownerMsg', e.message, 'error');
+  }
+};
+
+function filterRunbooks() {
+  const cards = $('kbGrid').children;
+  const query = $('kbSearch').value.toLowerCase().trim();
+  let count = 0;
+  for (const card of cards) {
+    card.hidden = !card.textContent.toLowerCase().includes(query);
+    if (!card.hidden) count++;
+  }
+  $('kbCount').textContent = count + ' of ' + cards.length;
+  $('kbMsg').textContent = count ? '' : 'No matches. Try a different search.';
+}
+$('kbSearch').oninput = filterRunbooks;
+async function loadKnowledge() {
+  $('kbMsg').textContent = 'Loading runbooks…';
+  $('kbSearch').disabled = true;
+  try {
+    const payload = await (await req('/api/knowledge')).json();
+    const root = $('kbGrid');
+    root.replaceChildren();
+    for (const article of payload.articles) {
+      const block = el('article', undefined, 'source kb');
+      block.append(el('div', article.id + ' · ' + article.category, 'small-id'),
+                   el('h3', article.title), el('p', article.summary));
+      root.append(block);
+    }
+    $('kbSearch').disabled = false;
+    filterRunbooks();
+  } catch (e) {
+    message('kbMsg', e.message, 'error');
+  }
+}
+const titles = {
+  playground: [$('pageTitle').textContent, $('pageDesc').textContent],
+  operations: ['Support operations', 'Review recent tickets, track routing decisions and export queue data.'],
+  knowledge: ['Knowledge base', 'Explore the fictional runbooks used for ticket recommendations.']
+};
+const links = document.querySelectorAll('[data-view]');
+for (const link of links) {
+  link.onclick = () => {
+    const name = link.dataset.view;
+    document.querySelectorAll('.section').forEach(section => section.hidden = section.id !== name);
+    links.forEach(button => button.removeAttribute('aria-current'));
+    link.setAttribute('aria-current', 'page');
+    [$('pageTitle').textContent, $('pageDesc').textContent] = titles[name];
+    document.title = 'TicketPilot AI — ' + $('pageTitle').textContent;
+    if (name === 'knowledge' && !$('kbGrid').childElementCount) loadKnowledge();
+  };
+}
+const storageNames = {sqlite: 'SQLite', dynamodb: 'DynamoDB', firestore: 'Firestore', none: 'Read only'};
+req('/health').then(r => r.json()).then(health => {
+  $('healthBadge').classList.add('online');
+  $('healthBadge').textContent = 'API online · ' + (storageNames[health.storage_mode] || health.storage_mode);
+}).catch(() => {
+  $('healthBadge').classList.add('offline');
+  $('healthBadge').textContent = 'API unavailable';
+});
+</script>
+</body>
+</html>

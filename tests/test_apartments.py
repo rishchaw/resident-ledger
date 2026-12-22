@@ -205,7 +205,7 @@ def test_mobile_pages_and_original_demo_are_available(client):
     ):
         page = client.get(page_path)
         assert page.headers["cache-control"] == "no-store"
-        for asset in ("apartments.css", script):
+        for asset in ("apartments.css", "courtyard.svg", script):
             route = "/assets/" + asset
             asset_response = client.get(route)
             assert asset_response.status_code == 200
