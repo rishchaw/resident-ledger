@@ -120,3 +120,104 @@ def test_provider_synthesis_is_scoped_and_requires_valid_citations(monkeypatch):
     assert document_generation.summarize("When?", item)["mode"] == "generated"
     monkeypatch.setattr(document_generation, "invoke", lambda *args: "Unsupported [7]")
     assert document_generation.summarize("When?", item)["mode"] == "extractive"
+
+
+def test_manager_inventory_and_named_scans(portal, monkeypatch):
+    from ticketpilot import document_store as vault
+
+    (_, _, mgr), (first, second, _) = portal
+    library = BASE + "/manage/documents"
+
+    def ask(question, **options):
+        result = mgr.post(library + "/ask", headers=ADMIN, json={"question": question, **options})
+        assert result.status_code == 200, result.text
+        return result.json()
+
+    def upload(unit, session, title):
+        path = f"{library}/unit/{unit}/{session['tenant']['id']}/upload"
+        result = mgr.post(path, headers={**ADMIN, "Content-Type": "image/jpeg", "X-Document-Name": title},
+                          content=b"fictional image")
+        assert result.status_code == 201, result.text
+        return result.json()["id"]
+
+    inventory = "What documents do I have?"
+    assert "No documents" in ask(inventory)["answer"]
+    photo = upload("1A", first, "____.jpg")
+    lease = upload("1A", first, "May Lease.jpg")
+    other = upload("1B", second, "May Lease.jpg")
+    with monkeypatch.context() as m:
+        m.setattr(vault, "read_chunks", lambda *args: pytest.fail("Inventory must not read content"))
+        m.setattr(document_generation, "provider", lambda: pytest.fail("Inventory must not invoke a model"))
+        for question in (inventory, "Ano ang mga dokumento ko?", "List all files", "How many scans do I have?"):
+            catalog = ask(question, generate=True)
+            assert catalog["mode"] == "inventory" and catalog["documents_checked"] == 0
+            assert {d["id"] for d in catalog["documents"]} == {photo, lease, other}
+            assert all(set(d) == {"id", "unit", "title", "uploaded_at", "status"} for d in catalog["documents"])
+        assert [d["id"] for d in ask("List files for Unit 1B")["documents"]] == [other]
+        assert not ask("List files for Unit 9Z")["sources"]
+        assert ask("List files for former tenants")["documents_in_scope"] == 0
+        ambiguous = ask("What is May Lease.jpg about?")
+        assert {d["id"] for d in ambiguous["documents"]} == {lease, other}
+        assert not ask("What is Missing May Lease.jpg about?")["sources"]
+        assert not ask("What is ____.jpg about?", unit="1B")["sources"]
+        assert not ask("Summarize this file", document_id=photo, status="moved_out")["sources"]
+
+    summary = ask("What is ____.jpg about?")
+    assert summary["mode"] == "overview" and summary["documents_checked"] == 1
+    assert {s["id"] for s in summary["sources"]} == {photo}
+    assert "15000" in str(summary["sources"]) and "[1]" in summary["answer"]
+    assert ask("What is “MAY lease.jpeg” about?", unit="1B")["sources"][0]["id"] == other
+    assert ask("Summarize this document", document_id=lease)["sources"][0]["id"] == lease
+    assert ask("Magkano ang upa sa May Lease.jpg?", unit="1A")["sources"][0]["id"] == lease
+    assert not ask("Does May Lease.jpg allow pets?", unit="1A")["sources"]
+    assert mgr.post(library + "/ask", headers=ADMIN, json={**QUESTION, "document_id": "../"}).status_code == 422
+    assert mgr.delete(f"{library}/unit/1A/file/{photo}", headers=ADMIN).status_code == 204
+    assert photo not in str(ask(inventory))
+    assert not ask("What is ____.jpg about?")["sources"]
+    assert not ask("Summarize this file", document_id=photo)["sources"]
+
+
+def test_manager_search_catalog_scope_and_recheck(monkeypatch):
+    from ticketpilot import documents
+
+    docs = [{"id": f"{i:032x}", "unit": "1A", "status": "active", "title": f"Unit 2B scan {i}.pdf",
+             "uploaded_at": "2026-01-01", "search_terms": []} for i in range(20)]
+    docs[-1]["status"] = "moved_out"
+    monkeypatch.setattr(documents.tenant_auth, "_registry", lambda: [{"unit": "1A"}])
+    monkeypatch.setattr(documents.vault, "list_documents", lambda *a, **kw: list(docs))
+    monkeypatch.setattr(documents.vault, "read_chunks", lambda *a: [{"page": 2, "text": TEXT}])
+    assert len(documents.ask({"question": "List documents"})["documents"]) == 20
+    assert len(documents.ask({"question": "List documents for current tenants"})["documents"]) == 19
+    named = {"question": "What is Unit 2B scan 19.pdf about?", "unit": "1A"}
+    result = documents.ask(named)
+    assert result["sources"][0]["id"] == docs[-1]["id"]
+    assert result["sources"][0]["status"] == "moved_out"
+    assert result["sources"][0]["page"] == 2
+    assert not documents.ask({**named, "status": "active"})["sources"]
+
+    def remove_during_generation(question, answer):
+        assert ".pdf" not in question
+        docs.pop()
+        return answer
+
+    monkeypatch.setattr(document_generation, "provider", lambda: "fictional")
+    monkeypatch.setattr(document_generation, "summarize", remove_during_generation)
+    monkeypatch.setattr(documents.tenant_auth, "_counter", lambda *a, **kw: None)
+    with pytest.raises(documents.HTTPException) as conflict:
+        documents.ask({**named, "generate": True})
+    assert conflict.value.status_code == 409
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("Who is the tenant of Unit 1A?", "Alex Sample"),
+    ("When does the lease expire?", "December"),
+    ("Magkano ang upa?", "9,000"),
+    ("What is the lease commencement date?", "January"),
+    ("What is the depoist?", "18,000"),
+])
+def test_clause_synonyms(question, expected):
+    text = ("LESSEE: Alex Sample. The term shall commence 1 January 2026 and continue until 31 December 2026. "
+            "The monthly rental is PHP 9,000.00. Security deposit is PHP 18,000.00.")
+    record = {"id": "sample", "unit": "1A", "status": "active", "title": "Fictional lease.pdf",
+              "pages": [{"page": 1, "text": text}]}
+    assert expected in document_rag.answer_question(question, [record])["answer"]

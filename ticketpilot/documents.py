@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.routing import APIRoute
 from starlette.concurrency import run_in_threadpool
 
-from ticketpilot import apartments, document_generation, document_rag, document_store as vault, tenant_auth
+from ticketpilot import apartments, document_generation, document_rag, document_search, document_store as vault, tenant_auth
 from ticketpilot.document_rag import MAX_UPLOAD_BYTES
 
 MANILA = timezone(timedelta(hours=8))
@@ -228,26 +228,70 @@ def ask(data):
         if unit_filter not in units:
             raise HTTPException(422, "Choose a registered unit.")
         units = [unit_filter]
+    selected_id = data.get("document_id")
+    if selected_id is not None and (not isinstance(selected_id, str) or not re.fullmatch(r"[a-f0-9]{32}", selected_id)):
+        raise HTTPException(422, "Choose a document from the list.")
+
     def retrieve(doc):
         try:
             return {**doc, "pages": vault.read_chunks(doc["unit"], doc["id"])}
         except vault.Missing:  # Deleted or expired during the search.
             return None
 
+    def empty(message, total=0):
+        return {"mode": "no_match", "sources": [], "answer": message,
+                "documents_checked": 0, "documents_in_scope": total}
+
+    # A filename can itself contain a unit label. Resolve it before applying query filters.
+    named = document_search.EXTENSION.search(document_search.normalized(question))
+    query = question
+    if not named:
+        refs = document_search.unit_refs(question)
+        if refs:
+            units = [u for u in units if u.casefold() in refs]
+            if not units:
+                return empty("The unit in the question does not match the selected unit. Check the filters.")
+
     with ThreadPoolExecutor(max_workers=4) as pool:
         catalogs = pool.map(partial(vault.list_documents, include_search_terms=True), units)
         records = [doc for catalog in catalogs for doc in catalog if status == "all" or doc["status"] == status]
-        candidates = document_generation.candidates(question, records)
-        evidence = [doc for doc in pool.map(retrieve, candidates) if doc is not None]
-    result = document_rag.answer_question(question, evidence)
+        if not records:
+            return empty("No documents in this selection. Check the filters or upload a file first.")
+        if named:
+            matches, query = document_search.filename_query(question, records)
+            refs = document_search.unit_refs(query)
+            records = [doc for doc in matches if not refs or doc["unit"].casefold() in refs]
+        requested_status = document_search.tenancy_filter(query)
+        if requested_status != "all":
+            records = [doc for doc in records if doc["status"] == requested_status]
+            if not records:
+                return empty("No documents match this tenancy. Check the unit and tenancy filters.")
+        if selected_id is not None:
+            records = [doc for doc in records if doc["id"] == selected_id]
+        if not records:
+            return empty("That file was not found in this selection. Check the filename and filters or list your documents.")
+        listing = not named and selected_id is None and document_search.inventory_question(query)
+        if listing or (named and len(records) > 1):
+            result = document_search.listing(records, ambiguous=not listing)
+            evidence = []
+        else:
+            overview = (named or selected_id is not None) and document_search.overview_question(query)
+            candidates = records if overview else document_generation.candidates(query, records)
+            evidence = [doc for doc in pool.map(retrieve, candidates) if doc is not None]
+            if overview and evidence:
+                result = document_search.overview(evidence[0])
+                query = "Summarize the document and its main dates, amounts and terms, citing the excerpts."
+            else:
+                result = document_rag.answer_question(query, evidence)
     if generate and result["sources"] and document_generation.provider():
         tenant_auth._counter("rate:document-generation", limit=12, seconds=3600)
-        result = document_generation.summarize(question, result)
+        result = document_generation.summarize(query, result)
     # Recheck the live catalog after retrieval / inference to discard in-flight removals
     # and status changes. Never cache a generated answer or its evidence.
-    for unit in {src["unit"] for src in result["sources"]}:
+    returned = result.get("documents", result["sources"])
+    for unit in {src["unit"] for src in returned}:
         live = {doc["id"]: doc["status"] for doc in vault.list_documents(unit)}
-        if any(live.get(src["id"]) != src["status"] for src in result["sources"] if src["unit"] == unit):
+        if any(live.get(src["id"]) != src["status"] for src in returned if src["unit"] == unit):
             raise HTTPException(409, "The source documents changed. Ask the question again.")
     return {**result, "documents_checked": len(evidence), "documents_in_scope": len(records)}
 
@@ -255,5 +299,5 @@ def ask(data):
 @router.post("/manage/documents/ask")
 async def question(request: Request):
     manager(request)
-    data = await fields(request, {"question", "unit", "status", "generate"})
+    data = await fields(request, {"question", "unit", "status", "generate", "document_id"})
     return await run_in_threadpool(ask, data)

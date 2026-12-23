@@ -86,7 +86,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function filePanel(box, documents, unit, occupancy, reload) {
+    function filePanel(box, documents, unit, occupancy, reload, summarize) {
         box.append(node("h3", isManager ? "Files for Unit " + unit : label("Files", "Mga file")));
         if (occupancy) {
             const file = document.createElement("input");
@@ -120,6 +120,7 @@
             if (doc.status === "moved_out") info.push("Moved out " + doc.moved_out_on);
             if (isManager && doc.uploaded_by === "manager") info.push(doc.shared_with_tenant ? "Shared with tenant" : "Manager only");
             row.append(node("p", info.join(" · ")), button(label("Download", "I-download"), () => download(doc)));
+            if (summarize) row.append(button("Summarize", () => summarize(doc)));
             if (isManager || doc.uploaded_by === "tenant") {
                 row.append(button(label("Remove", "Alisin"), async () => {
                     if (!window.confirm(label("Permanently remove this scan and its searchable text?", "Alisin nang permanente ang scan at kopya nito sa search?"))) return;
@@ -151,20 +152,75 @@
         if (provider) box.append(field("Send the question and selected excerpts to " + provider + " for a cited summary", generate));
         const answer = document.createElement("div");
         answer.setAttribute("aria-live", "polite");
-        box.append(button("Ask", async () => {
+        const ask = button("Ask", () => search(), "primary");
+        const list = button("List documents", () => {
+            question.value = "What documents do I have?";
+            generate.checked = false;
+            return search();
+        });
+        const controls = node("div", undefined, "actions");
+        controls.append(ask, list);
+        box.append(node("p", "Ask about a clause or type a filename, such as “What is lease.jpg about?” Each question starts a new search.", "fine"), controls, answer);
+
+        let revision = 0;
+        function invalidate() {
+            revision++;
             answer.replaceChildren();
-            if (!question.value.trim()) {
+            generate.checked = false;
+        }
+        scope.onchange = status.onchange = question.oninput = invalidate;
+
+        async function summarize(doc) {
+            scope.value = doc.unit;
+            status.value = doc.status;
+            question.value = "What is " + doc.title + " about?";
+            generate.checked = false;
+            box.scrollIntoView({block: "start"});
+            // Select by ID even when several uploads have the same filename.
+            await search(doc.id);
+        }
+
+        async function search(documentId) {
+            const current = ++revision;
+            answer.replaceChildren();
+            if (question.value.trim().length < 3) {
                 question.focus();
-                throw new Error("Enter a question about the documents.");
+                answer.append(node("p", "Enter a question or select List documents.", "fine"));
+                return;
             }
-            feedback("Searching documents…");
-            const result = await json("manage/documents/ask", {question: question.value.trim(), unit: scope.value || null,
-                status: status.value, generate: generate.checked});
-            feedback("");
-            if (!result.sources.length && result.mode === "extractive") {
-                answer.append(node("p", "No matches found. Try a different question or a wider search.", "empty"));
+            const payload = {
+                question: documentId ? "Summarize this document" : question.value.trim(),
+                document_id: documentId, unit: scope.value || null, status: status.value, generate: generate.checked
+            };
+            generate.checked = false;
+            answer.append(node("p", "Searching documents…", "fine"));
+            let result;
+            try {
+                result = await json("manage/documents/ask", payload);
+            } catch (error) {
+                if (current === revision && error.name !== "AbortError") {
+                    answer.replaceChildren(node("p", error.message, "message error"));
+                }
+                return;
             }
+            if (revision !== current || !answer.isConnected) return;
+            answer.replaceChildren();
             if (result.mode !== "extractive") answer.append(node("p", result.answer));
+            if (result.mode === "inventory") {
+                for (const doc of result.documents) {
+                    const row = node("div", undefined, "update");
+                    const tenancy = doc.status === "moved_out" ? "Moved out" : "Current tenant";
+                    row.append(node("strong", doc.title), node("p", "Unit " + doc.unit + " · " + tenancy + " · " + date(doc.uploaded_at)),
+                        button("Summarize", () => summarize(doc)), button("Download", () => download(doc)));
+                    answer.append(row);
+                }
+                return;
+            }
+            if (result.documents_in_scope) {
+                const checked = result.documents_checked;
+                const scopeNote = checked < result.documents_in_scope ? " Narrow the unit or enter an exact filename to focus the search." : "";
+                answer.append(node("p", "Read " + checked + " of " + result.documents_in_scope + " files in scope." + scopeNote, "fine"));
+            }
             if (result.generation_notice) answer.append(node("small", result.generation_notice));
             for (const [index, source] of result.sources.entries()) {
                 const title = "[" + (index + 1) + "] " + source.title + " · Unit " + source.unit + " · p. " + source.page
@@ -173,7 +229,8 @@
                 citation.append(node("blockquote", source.quote), button(title, () => download(source)));
                 answer.append(citation);
             }
-        }, "primary"), answer);
+        }
+        return summarize;
     }
 
     async function open() {
@@ -231,8 +288,8 @@
             if (n !== selection) return;
             feedback("");
             const occupied = data.occupancies.find(o => o.occupancy_id === data.registered_id && o.status === "active");
-            filePanel(library, data.documents, selected, data.login_active && occupied?.occupancy_id, loadManager);
-            chat(assistant, directory.units, directory.generation);
+            const summarize = chat(assistant, directory.units, directory.generation);
+            filePanel(library, data.documents, selected, data.login_active && occupied?.occupancy_id, loadManager, summarize);
             if (data.may_archive) {
                 const day = document.createElement("input");
                 day.type = "date";

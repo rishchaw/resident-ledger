@@ -4,14 +4,14 @@ from __future__ import annotations
 import json
 import math
 import os
-import re
 import subprocess
 import sys
 import threading
 from collections import Counter
 from pathlib import Path
 
-from ticketpilot.document_generation import RELATED, tokens
+from ticketpilot.document_generation import expanded_terms, question_terms, tokens
+from ticketpilot.document_search import passages, unit_refs
 from ticketpilot.document_reader import ExitCode, MAX_BYTES, MAX_PAGES, MAX_PIXELS
 
 MAX_UPLOAD_BYTES = MAX_BYTES
@@ -78,58 +78,32 @@ def extract_pages(data: bytes, media_type: str) -> list[dict]:
         raise DocumentProcessingUnavailable("The OCR runtime returned an unreadable result.") from None
 
 
-def passages(text):
-    """Group adjacent short lines such as a form label and its value."""
-    lines = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])|\n+", text)
-    for index, line in enumerate(lines):
-        line = line.strip()
-        if not line:
-            continue
-        if len(line) <= 42 and index + 1 < len(lines) and not line.endswith((".", "!", "?")):
-            line += " " + lines[index + 1].strip()
-        # Preserve words at passage boundaries, including in long OCR paragraphs.
-        words, length = [], 0
-        for word in line.split():
-            if words and length + len(word) > 480:
-                yield " ".join(words)
-                words, length = [], 0
-            words.append(word[:480])
-            length += len(words[-1]) + 1
-        if words:
-            yield " ".join(words)
-
-
 def answer_question(question, documents):
-    terms = tokens(question)
     if len(question) > 500:
         raise DocumentInputError("Keep the question under 501 characters.")
-    unit_refs = set(re.findall(r"\b[1-3][abc]\b", question.casefold()))
-    terms -= unit_refs | {"unit", "tenant", "document", "documents", "show", "tell"}
-    expanded = terms.copy()
-    for group in RELATED:
-        if group & terms:
-            expanded.update(group)
+    units = unit_refs(question)
+    terms = question_terms(question) - units
+    expanded = expanded_terms(terms)
+    specific = terms - {"lease", "contract", "agreement", "kontrata", "rental", "term", "tenant",
+                        "monthly", "amount", "name", "allow", "allowed", "much"}
+    required = expanded_terms(specific) if specific else expanded
     corpus = []
     frequency = Counter()
     for doc in documents:
-        if unit_refs and doc["unit"].casefold() not in unit_refs:
+        if units and doc["unit"].casefold() not in units:
             continue
         for page in doc["pages"]:
             for quote in passages(page["text"]):
-                words = tokens(quote)
-                overlap = words & expanded
+                overlap = tokens(quote) & expanded
+                # Don't return a generic lease or rent heading for an absent clause.
+                if not overlap & required:
+                    continue
                 frequency.update(overlap)
                 corpus.append((doc, page["page"], quote, overlap))
     ranked = []
     for doc, page, quote, overlap in corpus:
-        if not overlap:
-            continue
         score = sum(math.log1p(len(corpus) / frequency[word]) * (2 if word in terms else 1)
-                    for word in overlap)
-        # A generic document noun by itself does not answer a question about an absent clause.
-        specific = terms - {"lease", "contract", "agreement", "kontrata", "rental"}
-        if specific and not (specific & overlap or any(g & specific and g & overlap for g in RELATED)):
-            continue
+                    for word in sorted(overlap))
         ranked.append((score, doc, page, quote))
     ranked.sort(key=lambda item: item[0], reverse=True)
     sources = []
@@ -143,7 +117,7 @@ def answer_question(question, documents):
         if len(sources) == 4:
             break
     if not sources:
-        return {"mode": "no_match", "answer": "I could not find a supporting passage in the selected documents.", "sources": []}
+        return {"mode": "no_match", "answer": "No matching text found. Try a term from the scan or select Summarize beside a file.", "sources": []}
     lines = []
     for i, src in enumerate(sources, 1):
         former = " (moved out)" if src["status"] == "moved_out" else ""

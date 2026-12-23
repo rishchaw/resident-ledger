@@ -82,6 +82,42 @@ async function checkManagerDocuments(manager) {
     await fitsScreen(manager, 'Manager documents');
     await panel.getByRole('button', {name: 'Search documents', exact: true}).click();
     assert.equal(await manager.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Question');
+    const assistant = panel.locator('.document-search');
+    const list = assistant.getByRole('button', {name: 'List documents', exact: true});
+    await list.click();
+    await assistant.getByText(/No documents in this selection/).waitFor();
+    const image = await manager.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1250;
+        canvas.height = 320;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#111';
+        ctx.font = '52px sans-serif';
+        ctx.fillText('SAMPLE LEASE AGREEMENT', 60, 100);
+        ctx.fillText('Monthly rent is 12500 pesos.', 60, 200);
+        return canvas.toDataURL('image/jpeg').split(',')[1];
+    });
+    await panel.locator('input[type=file]').setInputFiles({
+        name: 'Example Lease.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(image, 'base64')
+    });
+    await panel.getByRole('button', {name: 'Upload scan', exact: true}).click();
+    await panel.getByText('Document saved and searchable.', {exact: true}).waitFor();
+    await list.click();
+    await assistant.getByText('Example Lease.jpg', {exact: true}).waitFor();
+    await assistant.getByRole('button', {name: 'Summarize', exact: true}).click();
+    const excerpt = assistant.locator('blockquote').filter({hasText: /12500|rent/i}).first();
+    await excerpt.waitFor();
+    await assistant.getByRole('textbox', {name: 'Question'}).fill('What is Example Lease.jpg about?');
+    await assistant.getByRole('button', {name: 'Ask', exact: true}).click();
+    await excerpt.waitFor();
+    await fitsScreen(manager, 'Manager scan summary');
+    manager.once('dialog', dialog => dialog.accept());
+    await panel.getByRole('button', {name: 'Remove', exact: true}).click();
+    await panel.getByText('Document removed.', {exact: true}).waitFor();
+    await list.click();
+    await assistant.getByText(/No documents in this selection/).waitFor();
     await manager.click('#openQueue');
     await checkWorkspace(manager, 'queueView');
     assert.equal(await panel.textContent(), '', 'Leaving the vault must clear its contents');
@@ -312,7 +348,7 @@ await manager.click('#lockManager');
 assert.equal(await manager.locator('#managerObservability').isHidden(), true);
 assert.equal(await manager.locator('#observabilityMetrics').textContent(), '');
 assert.deepEqual(errors, []);
-const report={manager_observability:'Mocked CloudWatch and Cloud Monitoring charts, real local snapshot, and clearing on lock passed',documents:'Tenant and manager vault panels opened against an empty local store',queue:'Search by title, reference, unit and category, reset filters and navigate between tools at 390px',tenant_recovery:'Manager issued a private code and a resident recovered their custom username and signed in on mobile',tenant_login:'approved fictional accounts; private cookie sessions; fixed authenticated unit',tenant_mobile:'English/Filipino form, submit and private tracking passed at 390px',manager:'Separate manager login, review, resolve, private notes and shared notice passed',rent_tracker:'Manager recorded a fictional lease, full payment and partial payment; tenant access denied',tenant_followup:'Authenticated reply and reopening passed',privacy:'Anonymous401; other account with valid key404; forged unit and missing/wrong CSRF denied; private notes and credential/storage fields excluded',credential_security:'Password and username changes rotated sessions; earlier cookies denied; concern ownership retained; logout revoked sessions; no credentials in browser storage or URL query',restart_persistence:'Authenticated session, concern, reply and notice survived server restart',page_errors:errors,cloud_calls:'None; isolated SQLite, eight fictional accounts and test-only manager code'};fs.writeFileSync(path.join(root,'.tools','apartment-browser-validation.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2))}
+const report={manager_observability:'Mocked CloudWatch and Cloud Monitoring charts, real local snapshot, and clearing on lock passed',documents:'Tenant and manager vaults opened. Manager uploaded a fictional JPEG, listed it, checked OCR excerpts by filename and removed it.',queue:'Search by title, reference, unit and category, reset filters and navigate between tools at 390px',tenant_recovery:'Manager issued a private code and a resident recovered their custom username and signed in on mobile',tenant_login:'approved fictional accounts; private cookie sessions; fixed authenticated unit',tenant_mobile:'English/Filipino form, submit and private tracking passed at 390px',manager:'Separate manager login, review, resolve, private notes and shared notice passed',rent_tracker:'Manager recorded a fictional lease, full payment and partial payment; tenant access denied',tenant_followup:'Authenticated reply and reopening passed',privacy:'Anonymous401; other account with valid key404; forged unit and missing/wrong CSRF denied; private notes and credential/storage fields excluded',credential_security:'Password and username changes rotated sessions; earlier cookies denied; concern ownership retained; logout revoked sessions; no credentials in browser storage or URL query',restart_persistence:'Authenticated session, concern, reply and notice survived server restart',page_errors:errors,cloud_calls:'None; isolated SQLite, eight fictional accounts and test-only manager code'};fs.writeFileSync(path.join(root,'.tools','apartment-browser-validation.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2))}
 main().catch(error => {
     console.error(scrubError(error));
     process.exitCode = 1;
